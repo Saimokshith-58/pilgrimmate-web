@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Telugu:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles/main.css?v=1.0.1" />
+  <link rel="stylesheet" href="./styles/main.css?v=1.0.2" />
 </head>
 <body>
   <header class="site-header">
@@ -22,6 +22,10 @@
         </div>
       </div>
       <div class="header-controls">
+        <span class="temple-theme-pill" id="activeTempleThemeBadge" title="Active Temple Theme">
+          <span class="theme-dot"></span>
+          <span id="activeTempleThemeLabel">Theme: Tirumala Seven Hills</span>
+        </span>
         <div class="lang-switch" role="group" aria-label="Language Selector">
           <button type="button" class="lang-btn active" id="langEnBtn" data-lang="en">EN</button>
           <button type="button" class="lang-btn" id="langTeBtn" data-lang="te">తెలుగు</button>
@@ -359,6 +363,6 @@
     </div>
   </div>
 
-  <script type="module" src="./src/ui/app.js?v=1.0.1"></script>
+  <script type="module" src="./src/ui/app.js?v=1.0.2"></script>
 </body>
 </html>

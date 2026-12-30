@@ -140,3 +140,19 @@ test('AI planner parses natural prompts, generates 7 categories, replans disrupt
   assert.match(buildSpokenItinerarySummary(plan, 'te'), /రోజుల/);
   assert.match(buildSpokenItinerarySummary(plan, 'hi'), /तीर्थ यात्रा/);
 });
+
+test('Temple themes and 3D scene blueprints cover all 18 temples cleanly', async () => {
+  const { resolveTempleTheme } = await import('../../src/ui/theme-engine.js');
+  const { build3DScenePrimitives } = await import('../../src/ui/temple-3d-map.js');
+
+  for (const t of TEMPLES) {
+    const theme = resolveTempleTheme(t.id);
+    assert.ok(theme.bg.startsWith('#') && theme.terracotta.startsWith('#'));
+    const scene = build3DScenePrimitives(t);
+    assert.ok(scene.faces.length > 10, `Expected 3D faces for ${t.id}`);
+    assert.ok(scene.blueprint.landmarks.length >= 4, `Expected landmarks for ${t.id}`);
+  }
+
+  assert.notEqual(resolveTempleTheme('ttd').bg, resolveTempleTheme('kedarnath').bg);
+  assert.notEqual(resolveTempleTheme('ttd').terracotta, resolveTempleTheme('sabarimala').terracotta);
+});

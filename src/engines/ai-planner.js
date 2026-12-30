@@ -166,15 +166,18 @@ export function generateCompletePilgrimagePlan({
       evening = preferredSlot === 'morning'
         ? `Visit outer shrines / evening Pushkarini & prepare for ${temple.shortName} early morning darshan.`
         : `Report for ${darshanTicket?.darshanName || 'Darshan'} evening slot at ${temple.shortName}.`;
-    } else if (d <= orderedTemples.length) {
+    } else if (d <= orderedTemples.length || d < days) {
       const slotLabel = preferredSlot === 'morning' ? (temple.darshanOptions[0]?.slotWindows[0] || '06:00 AM – 09:00 AM') : '04:00 PM – 07:30 PM';
-      morning = `${temple.shortName}: ${darshanTicket?.darshanName} (${slotLabel}) — Predicted Crowd: ${forecast.selected.level} (~${forecast.selected.estWaitMins} min wait).`;
+      morning =
+        d <= orderedTemples.length || orderedTemples.length === 1
+          ? `${temple.shortName}: ${darshanTicket?.darshanName} (${slotLabel}) — Predicted Crowd: ${forecast.selected.level} (~${forecast.selected.estWaitMins} min wait).`
+          : `Unrushed morning darshan / heritage circuit visit around ${temple.city}.`;
       afternoon = seniors > 0 || wheelchairNeeded
         ? `Protected Senior Rest & Hydration break (use ${temple.accessibility.assistiveOptions[0] || 'wheelchair ramp'}).`
         : `Annadanam lunch & local temple tank / heritage complex visit.`;
       evening = d < orderedTemples.length
         ? `Transit toward ${orderedTemples[d].shortName} (${routeAnalysis.legs[d]?.distanceKm || 0} km).`
-        : `Attend evening Aarti / collect official Prasad & begin return preparation.`;
+        : `Attend evening Aarti / deepotsavam & leisurely dinner near ${stayObj.name}.`;
     } else {
       morning = `Final morning darshan / Prasad purchase at ${temple.shortName} & checkout.`;
       afternoon = `Return travel to ${routeAnalysis.origin.name} (${routeAnalysis.legs[routeAnalysis.legs.length - 1]?.modeLabel || 'Rail / Road'}).`;

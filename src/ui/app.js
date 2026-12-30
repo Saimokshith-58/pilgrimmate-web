@@ -1,10 +1,10 @@
-import { TEMPLES, TEMPLE_MAP, ORIGIN_CITIES } from '../data/temples.js?v=1.0.1';
-import { parseNaturalPilgrimagePrompt, generateCompletePilgrimagePlan } from '../engines/ai-planner.js?v=1.0.1';
-import { optimizeTempleRoute } from '../engines/route-optimizer.js?v=1.0.1';
-import { queryTempleRulesRag } from '../engines/rules-rag.js?v=1.0.1';
-import { verifyBookingLink } from '../engines/scam-shield.js?v=1.0.1';
-import { DISRUPTION_SCENARIOS, replanTripOnDisruption } from '../engines/dynamic-replanner.js?v=1.0.1';
-import { I18N_STRINGS, buildSpokenItinerarySummary, buildSpokenAnswer } from '../engines/voice-i18n.js?v=1.0.1';
+import { TEMPLES, TEMPLE_MAP, ORIGIN_CITIES } from '../data/temples.js?v=1.0.2';
+import { parseNaturalPilgrimagePrompt, generateCompletePilgrimagePlan } from '../engines/ai-planner.js?v=1.0.2';
+import { optimizeTempleRoute } from '../engines/route-optimizer.js?v=1.0.2';
+import { queryTempleRulesRag } from '../engines/rules-rag.js?v=1.0.2';
+import { verifyBookingLink } from '../engines/scam-shield.js?v=1.0.2';
+import { DISRUPTION_SCENARIOS, replanTripOnDisruption } from '../engines/dynamic-replanner.js?v=1.0.2';
+import { I18N_STRINGS, buildSpokenItinerarySummary, buildSpokenAnswer } from '../engines/voice-i18n.js?v=1.0.2';
 import {
   loadAppState,
   saveAppState,
@@ -14,8 +14,10 @@ import {
   setManualBookingStatus,
   exportStateBackupJson,
   importStateBackupJson
-} from '../storage/trip-store.js?v=1.0.1';
-import { renderCrowdForecastSvg, renderRouteMapSvg } from './charts.js?v=1.0.1';
+} from '../storage/trip-store.js?v=1.0.2';
+import { renderCrowdForecastSvg, renderRouteMapSvg } from './charts.js?v=1.0.2';
+import { applyTempleTheme } from './theme-engine.js?v=1.0.2';
+import { mountTemple3DMap } from './temple-3d-map.js?v=1.0.2';
 
 function esc(val) {
   return String(val ?? '')
@@ -36,6 +38,28 @@ let currentPlan = null;
 let currentRouteResult = null;
 let lastRagResult = null;
 let currentLang = appState.profile.language || 'en';
+let activeThemeTempleId = 'ttd';
+let activePlanner3d = null;
+let activeModal3d = null;
+
+function syncSiteTheme(templeId) {
+  activeThemeTempleId = TEMPLE_MAP[templeId] ? templeId : (selectedPlannerTempleIds[0] || 'ttd');
+  const theme = applyTempleTheme(activeThemeTempleId);
+  const labelEl = document.getElementById('activeTempleThemeLabel');
+  if (labelEl) labelEl.textContent = `Theme: ${theme.themeName}`;
+  return theme;
+}
+
+function renderPlanner3dView(templeId) {
+  const mount = document.getElementById('planner3dMount');
+  const temple = TEMPLE_MAP[templeId] || TEMPLE_MAP[selectedPlannerTempleIds[0]] || TEMPLES[0];
+  if (!mount || !temple) return;
+  activePlanner3d?.destroy();
+  activePlanner3d = mountTemple3DMap(mount, temple, 'planner3d');
+  document.querySelectorAll('.planner-3d-switch-chip').forEach((ch) => {
+    ch.classList.toggle('selected', ch.dataset.t3d === temple.id);
+  });
+}
 
 // Elements
 const els = {
@@ -401,6 +425,26 @@ function renderPlanOutput(plan) {
         ${checklistHtml}
       </div>
     </div>
+
+    <div class="panel" id="planner3dSection">
+      <div class="panel-header">
+        <h2>Interactive 3D Temple Campus &amp; Access Map</h2>
+        <span class="temple-meta">Visualizes temple architecture, senior/wheelchair routes, cloakrooms &amp; medical stations</span>
+      </div>
+      ${
+        plan.orderedTemples.length > 1
+          ? `<div class="chip-row" style="margin-bottom:10px;">
+              ${plan.orderedTemples
+                .map(
+                  (t, i) =>
+                    `<button type="button" class="chip planner-3d-switch-chip ${(activeThemeTempleId === t.id || (i === 0 && !plan.orderedTemples.some((x) => x.id === activeThemeTempleId))) ? 'selected' : ''}" data-t3d="${esc(t.id)}">${esc(t.shortName)} 3D</button>`
+                )
+                .join('')}
+            </div>`
+          : ''
+      }
+      <div id="planner3dMount"></div>
+    </div>
   `;
 
   // Bind clickable alternate dates inside chart or chips
@@ -420,6 +464,16 @@ function renderPlanOutput(plan) {
     });
   });
 
+  els.planOutputSection.querySelectorAll('.planner-3d-switch-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      syncSiteTheme(chip.dataset.t3d);
+      renderPlanner3dView(chip.dataset.t3d);
+    });
+  });
+
+  const firstTemple = plan.orderedTemples[0]?.id || 'ttd';
+  const target3dId = plan.orderedTemples.some((t) => t.id === activeThemeTempleId) ? activeThemeTempleId : firstTemple;
+  renderPlanner3dView(target3dId);
   renderBookingTracker();
 }
 
@@ -441,6 +495,8 @@ function runPlannerFromControls() {
   selectedRouteTempleIds = [...currentPlan.orderedTemples.map((t) => t.id)];
   els.routeOriginSelect.value = input.originId;
   els.routeModeSelect.value = input.travelMode;
+  const primaryId = input.templeIds[input.templeIds.length - 1] || currentPlan.orderedTemples[0]?.id || 'ttd';
+  syncSiteTheme(primaryId);
   renderTemplePills();
   renderPlanOutput(currentPlan);
   runRouteOptimizer();
@@ -485,7 +541,7 @@ function renderDirectory() {
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
         <button type="button" class="btn btn-sm btn-primary dir-add-btn" data-id="${esc(t.id)}">Add to Planner</button>
-        <button type="button" class="btn btn-sm dir-inspect-btn" data-id="${esc(t.id)}">Rules &amp; Access</button>
+        <button type="button" class="btn btn-sm dir-inspect-btn" data-id="${esc(t.id)}">3D View &amp; Rules</button>
         <a class="btn btn-sm" href="${esc(t.bookingPortalUrl)}" target="_blank" rel="noopener noreferrer">Official Site ↗</a>
       </div>
     </article>
@@ -497,6 +553,7 @@ function renderDirectory() {
     btn.addEventListener('click', () => {
       const id = btn.dataset.id;
       if (!selectedPlannerTempleIds.includes(id)) selectedPlannerTempleIds.push(id);
+      syncSiteTheme(id);
       renderTemplePills();
       runPlannerFromControls();
       switchTab('planner');
@@ -511,6 +568,7 @@ function renderDirectory() {
 function openTempleModal(templeId) {
   const t = TEMPLE_MAP[templeId];
   if (!t) return;
+  syncSiteTheme(templeId);
   els.templeDetailTitle.textContent = t.name;
   els.templeDetailBody.innerHTML = `
     <p><strong>City &amp; State:</strong> ${esc(t.city)}, ${esc(t.state)} | <strong>Nearest Rail:</strong> ${esc(t.nearestRail)}</p>
@@ -518,11 +576,14 @@ function openTempleModal(templeId) {
     <p><strong>Mobiles &amp; Lockers:</strong> ${esc(t.rules.electronicsAndMobile)} ${esc(t.rules.footwearAndLuggage)}</p>
     <p><strong>Senior &amp; Wheelchair Info:</strong> ${esc(t.accessibility.seniorRecommendation)} Assistive options: ${t.accessibility.assistiveOptions.map(esc).join(', ')}.</p>
     <p><strong>Medical Aid:</strong> ${esc(t.accessibility.medicalFacilities)}</p>
+    <div id="modal3dMount" style="margin-top:14px;"></div>
     <div style="margin-top:12px;">
       <a class="btn btn-primary btn-sm" href="${esc(t.bookingPortalUrl)}" target="_blank" rel="noopener noreferrer">Open Official Booking Portal ↗</a>
     </div>
   `;
   els.templeDetailModal.classList.remove('hidden');
+  activeModal3d?.destroy();
+  activeModal3d = mountTemple3DMap(document.getElementById('modal3dMount'), t, 'modal3d');
 }
 
 function runRouteOptimizer() {
@@ -757,14 +818,18 @@ els.nlPlanBtn.addEventListener('click', () => {
 els.templeSelectionPills.addEventListener('click', (e) => {
   const id = e.target?.dataset?.templeId;
   if (!id) return;
+  let focusId = id;
   if (selectedPlannerTempleIds.includes(id)) {
     if (selectedPlannerTempleIds.length > 1) {
       selectedPlannerTempleIds = selectedPlannerTempleIds.filter((x) => x !== id);
     }
+    focusId = selectedPlannerTempleIds[selectedPlannerTempleIds.length - 1];
   } else {
     selectedPlannerTempleIds.push(id);
   }
   renderTemplePills();
+  syncSiteTheme(focusId);
+  renderPlanner3dView(focusId);
 });
 
 els.routeTemplePills.addEventListener('click', (e) => {
@@ -885,9 +950,15 @@ els.importDataInput.addEventListener('change', async () => {
   }
 });
 
-els.closeTempleModalBtn.addEventListener('click', () => els.templeDetailModal.classList.add('hidden'));
+els.closeTempleModalBtn.addEventListener('click', () => {
+  activeModal3d?.destroy();
+  els.templeDetailModal.classList.add('hidden');
+});
 els.templeDetailModal.addEventListener('click', (e) => {
-  if (e.target === els.templeDetailModal) els.templeDetailModal.classList.add('hidden');
+  if (e.target === els.templeDetailModal) {
+    activeModal3d?.destroy();
+    els.templeDetailModal.classList.add('hidden');
+  }
 });
 
 // Boot Application

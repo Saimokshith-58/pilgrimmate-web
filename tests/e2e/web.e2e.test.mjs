@@ -69,6 +69,16 @@ async function runE2E() {
     });
     assert.equal(imgLoaded, true, 'Generated hero-temple.jpg must load cleanly');
     await page.waitForSelector('.crowd-svg-chart');
+    await page.waitForSelector('#planner3dCanvas');
+
+    // Verify choosing a temple dynamically updates website background & theme palette + 3D map
+    const initialBg = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
+    await page.click('[data-temple-id="sabarimala"]');
+    const sabarimalaBg = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
+    assert.notEqual(sabarimalaBg, initialBg);
+    assert.match(await page.textContent('#activeTempleThemeLabel'), /Sannidhanam|Jade/i);
+    await page.click('#planner3dZoomInBtn');
+    await page.click('#planner3dMount .t3d-layer-chip[data-cat="access"]');
 
     // 2. Test Natural-Language AI Multi-Temple Prompt + Senior Access
     await page.fill('#nlPromptInput', '4 members from Hyderabad visiting Tirupati, Srisailam, and Yadadri in 5 days with 2 senior citizens, budget ₹42,000');
@@ -78,8 +88,9 @@ async function runE2E() {
     assert.match(outText, /Srisailam/);
     assert.match(outText, /Economy Dharma Yatra/);
     assert.match(outText, /Senior-Comfort Plan/);
+    await page.waitForSelector('#planner3dCanvas');
 
-    // 3. Test 18 Temples Directory & Rules Modal
+    // 3. Test 18 Temples Directory & 3D Rules Modal
     await page.click('#tabBtnDirectory');
     await page.waitForSelector('#viewDirectory:not(.hidden)');
     const cardCount = await page.locator('.temple-card').count();
@@ -90,6 +101,7 @@ async function runE2E() {
     await page.click('.dir-inspect-btn');
     await page.waitForSelector('#templeDetailModal:not(.hidden)');
     assert.match(await page.textContent('#templeDetailTitle'), /Yadadri/);
+    await page.waitForSelector('#modal3dCanvas');
     await page.click('#closeTempleModalBtn');
     await page.waitForSelector('#templeDetailModal', { state: 'hidden' });
 
