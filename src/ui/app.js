@@ -131,6 +131,17 @@ function applyLanguage(lang) {
   document.getElementById('tabBtnRoute').textContent = copy.routeTab;
   document.getElementById('tabBtnShield').textContent = copy.shieldTab;
   document.getElementById('tabBtnTrips').textContent = copy.tripsTab;
+  els.nlPlanBtn.textContent = copy.nlPlanBtn;
+  els.generatePlanBtn.textContent = copy.generatePlanBtn;
+  els.saveTripBtn.textContent = copy.saveTripBtn;
+  els.readItineraryBtn.textContent = copy.readItineraryBtn;
+  els.printItineraryBtn.textContent = copy.printItineraryBtn;
+  els.voiceDockMicBtn.textContent = copy.voiceDockMicBtn;
+  const headingIds = ['plannerHeading', 'directoryHeading', 'routeHeading', 'replannerHeading', 'ragHeading', 'scamHeading', 'profileHeading', 'tripsHeading'];
+  headingIds.forEach((id) => {
+    const node = document.getElementById(id);
+    if (node && copy[id]) node.textContent = copy[id];
+  });
   els.voiceDockStatus.textContent = copy.speakReady;
 }
 
@@ -428,6 +439,8 @@ function runPlannerFromControls() {
   };
   currentPlan = generateCompletePilgrimagePlan(input);
   selectedRouteTempleIds = [...currentPlan.orderedTemples.map((t) => t.id)];
+  els.routeOriginSelect.value = input.originId;
+  els.routeModeSelect.value = input.travelMode;
   renderTemplePills();
   renderPlanOutput(currentPlan);
   runRouteOptimizer();
@@ -769,17 +782,24 @@ els.routeTemplePills.addEventListener('click', (e) => {
 
 els.generatePlanBtn.addEventListener('click', runPlannerFromControls);
 els.optimizeRouteBtn.addEventListener('click', runRouteOptimizer);
-els.printItineraryBtn.addEventListener('click', () => window.print());
+els.printItineraryBtn.addEventListener('click', () => {
+  const tip = document.getElementById('printStatusTip');
+  if (tip) {
+    tip.textContent = 'Print view ready — choose "Save as PDF" in your browser print dialog.';
+    tip.classList.remove('hidden');
+  }
+  window.print();
+});
 els.readItineraryBtn.addEventListener('click', () => speakText(buildSpokenItinerarySummary(currentPlan, currentLang)));
 
 els.saveTripBtn.addEventListener('click', () => {
   if (!currentPlan) return;
   appState = saveTripRecord(appState, currentPlan);
   renderSavedTrips();
-  const prev = els.saveTripBtn.textContent;
+  const prev = I18N_STRINGS[currentLang].saveTripBtn;
   els.saveTripBtn.textContent = 'Trip Saved ✓';
   setTimeout(() => {
-    els.saveTripBtn.textContent = prev;
+    els.saveTripBtn.textContent = I18N_STRINGS[currentLang].saveTripBtn || prev;
   }, 1800);
 });
 
@@ -821,13 +841,28 @@ document.querySelectorAll('.scam-sample-chip').forEach((c) => {
 });
 
 els.saveProfileBtn.addEventListener('click', () => {
+  const cleanName = els.profileNameInput.value.trim();
+  const cityId = els.profileCitySelect.value;
   appState = updateProfileInfo(appState, {
-    mode: els.profileNameInput.value.trim() ? 'profile' : 'guest',
-    name: els.profileNameInput.value.trim(),
-    homeCityId: els.profileCitySelect.value
+    mode: cleanName ? 'profile' : 'guest',
+    name: cleanName,
+    homeCityId: cityId
   });
-  els.plannerOriginSelect.value = els.profileCitySelect.value;
+  els.plannerOriginSelect.value = cityId;
+  els.routeOriginSelect.value = cityId;
   renderSavedTrips();
+  const prevText = els.saveProfileBtn.textContent;
+  els.saveProfileBtn.textContent = 'Profile Saved ✓';
+  const statusEl = document.getElementById('profileSaveStatus');
+  if (statusEl) {
+    statusEl.textContent = cleanName
+      ? `Saved locally for "${cleanName}" (${els.profileCitySelect.options[els.profileCitySelect.selectedIndex]?.text || cityId}).`
+      : 'Updated default Guest profile settings.';
+    statusEl.classList.remove('hidden');
+  }
+  setTimeout(() => {
+    els.saveProfileBtn.textContent = prevText === 'Profile Saved ✓' ? 'Save Profile' : prevText;
+  }, 1800);
 });
 
 els.exportDataBtn.addEventListener('click', () => {

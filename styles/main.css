@@ -254,6 +254,11 @@ input:focus, select:focus, textarea:focus {
   align-items: stretch;
 }
 
+.hero-quick-bar .btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 .hero-art {
   margin: 0;
   border-radius: 12px;
@@ -554,7 +559,16 @@ input:focus, select:focus, textarea:focus {
   box-shadow: var(--shadow-md);
 }
 
+.inline-status-ok {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--safe);
+}
+
 @media (max-width: 900px) {
+  .container {
+    padding-bottom: 112px;
+  }
   .hero-section, .grid-2, .grid-3 {
     grid-template-columns: 1fr;
   }
@@ -564,16 +578,33 @@ input:focus, select:focus, textarea:focus {
   .voice-dock {
     left: 12px;
     right: 12px;
+    bottom: 10px;
+    padding: 5px 10px;
     justify-content: space-between;
   }
+  .voice-status-pill {
+    font-size: 0.75rem;
+    max-width: 170px;
+  }
+}
+
+@page {
+  margin: 12mm;
 }
 
 @media print {
   .site-header, .workspace-tabs, .voice-dock, .no-print {
     display: none !important;
   }
+  .container {
+    padding: 0;
+  }
   .panel {
     box-shadow: none;
     border-color: #CCC;
+    break-inside: avoid;
+  }
+  .itinerary-day, .tier-card {
+    break-inside: avoid;
   }
 }

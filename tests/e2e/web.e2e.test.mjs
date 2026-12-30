@@ -96,6 +96,7 @@ async function runE2E() {
     // 4. Test Multi-Temple Route Optimizer & Dynamic Trip Re-Planner
     await page.click('#tabBtnRoute');
     await page.waitForSelector('#viewRoute:not(.hidden)');
+    assert.equal(await page.inputValue('#routeOriginSelect'), 'hyderabad');
     await page.click('#optimizeRouteBtn');
     await page.waitForSelector('.route-svg-map');
     const routeTxt = await page.textContent('#routeResults');
@@ -122,9 +123,10 @@ async function runE2E() {
     await page.click('#verifyLinkBtn');
     assert.match(await page.textContent('#scamResultBox'), /Verified Official/);
 
-    // 6. Test Multilingual Switching (Telugu & Hindi) & Trip Persistence across Reload
+    // 6. Test Multilingual Switching (Telugu & Hindi), Profile Save Feedback & Persistence across Reload
     await page.click('#langTeBtn');
     assert.match(await page.textContent('#tabBtnPlanner'), /యాత్ర/);
+    assert.match(await page.textContent('#nlPlanBtn'), /AI తో/);
     await page.click('#langHiBtn');
     assert.match(await page.textContent('#tabBtnPlanner'), /यात्रा/);
     await page.click('#langEnBtn');
@@ -134,8 +136,16 @@ async function runE2E() {
     await page.click('#tabBtnTrips');
     assert.match(await page.textContent('#savedTripsList'), /Tirupati/);
 
+    await page.fill('#profileNameInput', 'Sharma Family');
+    await page.selectOption('#profileCitySelect', 'chennai');
+    await page.click('#saveProfileBtn');
+    await page.waitForSelector('#profileSaveStatus:not(.hidden)');
+    assert.match(await page.textContent('#profileSaveStatus'), /Sharma Family/);
+    assert.equal(await page.inputValue('#routeOriginSelect'), 'chennai');
+
     await page.reload({ waitUntil: 'networkidle' });
     await page.click('#tabBtnTrips');
+    assert.match(await page.textContent('#travelerBtn'), /Sharma Family/);
     assert.match(await page.textContent('#savedTripsList'), /Tirupati/);
 
     // 7. Mobile Viewport Overflow Check

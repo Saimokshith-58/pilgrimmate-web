@@ -72,7 +72,7 @@
     <section id="viewPlanner" role="tabpanel" aria-labelledby="tabBtnPlanner">
       <div class="panel no-print">
         <div class="panel-header">
-          <h2>Customize Yatra Inputs & Selected Temples</h2>
+          <h2 id="plannerHeading">Customize Yatra Inputs & Selected Temples</h2>
           <span class="temple-meta">Updates Crowd Forecast, Route TSP, Budget Allocation & Senior Care together</span>
         </div>
 
@@ -134,11 +134,12 @@
           </div>
         </div>
 
-        <div style="margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap;">
+        <div style="margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
           <button type="button" class="btn btn-primary" id="generatePlanBtn">Generate Optimized Yatra Plan</button>
           <button type="button" class="btn" id="saveTripBtn">Save Trip Locally</button>
           <button type="button" class="btn btn-voice" id="readItineraryBtn">Read Itinerary Aloud</button>
           <button type="button" class="btn" id="printItineraryBtn">Print / Save PDF</button>
+          <span id="printStatusTip" class="inline-status-ok hidden" role="status"></span>
         </div>
       </div>
 
@@ -149,7 +150,7 @@
     <section id="viewDirectory" class="hidden" role="tabpanel" aria-labelledby="tabBtnDirectory">
       <div class="panel">
         <div class="panel-header">
-          <h2>All-India Verified Temple Booking Information</h2>
+          <h2 id="directoryHeading">All-India Verified Temple Booking Information</h2>
           <span class="temple-meta">Direct official trust websites, darshan fees, timings & senior access</span>
         </div>
         <div class="form-grid">
@@ -183,7 +184,7 @@
     <section id="viewRoute" class="hidden" role="tabpanel" aria-labelledby="tabBtnRoute">
       <div class="panel">
         <div class="panel-header">
-          <h2>Multi-Temple Route Optimizer (TSP Shortest Path)</h2>
+          <h2 id="routeHeading">Multi-Temple Route Optimizer (TSP Shortest Path)</h2>
           <span class="temple-meta">Minimizes road distance & travel cost while checking seasonal temple calendars</span>
         </div>
         <div class="field">
@@ -219,7 +220,7 @@
 
       <div class="panel" id="replannerSection">
         <div class="panel-header">
-          <h2>Dynamic Trip Re-Planner (Disruption Recovery)</h2>
+          <h2 id="replannerHeading">Dynamic Trip Re-Planner (Disruption Recovery)</h2>
           <span class="temple-meta">Simulate unexpected travel delays, missed darshan slots, fatigue, weather blocks, or budget cuts</span>
         </div>
         <div class="chip-row" id="replannerButtons"></div>
@@ -232,7 +233,7 @@
       <div class="grid-2">
         <div class="panel">
           <div class="panel-header">
-            <h2>Temple Rules &amp; Eligibility Assistant (Verified RAG)</h2>
+            <h2 id="ragHeading">Temple Rules &amp; Eligibility Assistant (Verified RAG)</h2>
             <span class="temple-meta">Ask in English, Telugu, or Hindi</span>
           </div>
           <div class="form-grid">
@@ -261,7 +262,7 @@
 
         <div class="panel">
           <div class="panel-header">
-            <h2>Booking Readiness &amp; Scam Protection</h2>
+            <h2 id="scamHeading">Booking Readiness &amp; Scam Protection</h2>
             <span class="temple-meta">Verify suspicious darshan, room &amp; helicopter links</span>
           </div>
           <div class="field">
@@ -295,7 +296,7 @@
       <div class="grid-2">
         <div class="panel">
           <div class="panel-header">
-            <h2>Optional Traveler Profile (Guest-Friendly)</h2>
+            <h2 id="profileHeading">Optional Traveler Profile (Guest-Friendly)</h2>
             <span class="temple-meta">Stored privately in your browser — no forced sign-in</span>
           </div>
           <div class="form-grid">
@@ -308,13 +309,14 @@
               <select id="profileCitySelect"></select>
             </div>
           </div>
-          <div style="margin-top: 12px; display:flex; gap:10px; flex-wrap:wrap;">
+          <div style="margin-top: 12px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
             <button type="button" class="btn btn-primary" id="saveProfileBtn">Save Profile</button>
             <button type="button" class="btn" id="exportDataBtn">Export Trips JSON</button>
             <label class="btn" style="cursor:pointer;">
               Import Backup JSON
               <input type="file" id="importDataInput" accept="application/json,.json" class="sr-only" />
             </label>
+            <span id="profileSaveStatus" class="inline-status-ok hidden" role="status"></span>
           </div>
         </div>
 
@@ -331,7 +333,7 @@
 
       <div class="panel">
         <div class="panel-header">
-          <h2>Saved Pilgrimage Itineraries</h2>
+          <h2 id="tripsHeading">Saved Pilgrimage Itineraries</h2>
           <span class="temple-meta">Reload or print any saved plan anytime</span>
         </div>
         <div id="savedTripsList"></div>
