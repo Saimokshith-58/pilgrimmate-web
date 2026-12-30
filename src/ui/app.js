@@ -1,10 +1,10 @@
-import { TEMPLES, TEMPLE_MAP, ORIGIN_CITIES } from '../data/temples.js';
-import { parseNaturalPilgrimagePrompt, generateCompletePilgrimagePlan } from '../engines/ai-planner.js';
-import { optimizeTempleRoute } from '../engines/route-optimizer.js';
-import { queryTempleRulesRag } from '../engines/rules-rag.js';
-import { verifyBookingLink } from '../engines/scam-shield.js';
-import { DISRUPTION_SCENARIOS, replanTripOnDisruption } from '../engines/dynamic-replanner.js';
-import { I18N_STRINGS, buildSpokenItinerarySummary, buildSpokenAnswer } from '../engines/voice-i18n.js';
+import { TEMPLES, TEMPLE_MAP, ORIGIN_CITIES } from '../data/temples.js?v=1.0.1';
+import { parseNaturalPilgrimagePrompt, generateCompletePilgrimagePlan } from '../engines/ai-planner.js?v=1.0.1';
+import { optimizeTempleRoute } from '../engines/route-optimizer.js?v=1.0.1';
+import { queryTempleRulesRag } from '../engines/rules-rag.js?v=1.0.1';
+import { verifyBookingLink } from '../engines/scam-shield.js?v=1.0.1';
+import { DISRUPTION_SCENARIOS, replanTripOnDisruption } from '../engines/dynamic-replanner.js?v=1.0.1';
+import { I18N_STRINGS, buildSpokenItinerarySummary, buildSpokenAnswer } from '../engines/voice-i18n.js?v=1.0.1';
 import {
   loadAppState,
   saveAppState,
@@ -14,8 +14,8 @@ import {
   setManualBookingStatus,
   exportStateBackupJson,
   importStateBackupJson
-} from '../storage/trip-store.js';
-import { renderCrowdForecastSvg, renderRouteMapSvg } from './charts.js';
+} from '../storage/trip-store.js?v=1.0.1';
+import { renderCrowdForecastSvg, renderRouteMapSvg } from './charts.js?v=1.0.1';
 
 function esc(val) {
   return String(val ?? '')
