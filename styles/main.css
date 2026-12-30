@@ -1,12 +1,13 @@
 :root {
   --bg: #FAF7F2;
   --bg-accent: #F1E6D4;
-  --surface: #FFFFFF;
-  --surface-alt: #F4EFE6;
-  --surface-warm: #FBF4E9;
-  --ink: #1E1814;
-  --ink-muted: #5D5248;
-  --border: rgba(38, 28, 20, 0.13);
+  --backdrop-overlay: linear-gradient(180deg, rgba(250, 243, 229, 0.22) 0%, rgba(247, 236, 214, 0.44) 100%);
+  --surface: rgba(255, 252, 246, 0.80);
+  --surface-alt: rgba(244, 239, 230, 0.86);
+  --surface-warm: rgba(251, 244, 233, 0.88);
+  --ink: #17120E;
+  --ink-muted: #4D4238;
+  --border: rgba(38, 28, 20, 0.14);
   --terracotta: #B84A24;
   --terracotta-dark: #943919;
   --gold: #9C6B19;
@@ -19,8 +20,8 @@
   --risk-bg: #FCECEB;
   --radius: 14px;
   --radius-sm: 9px;
-  --shadow-sm: 0 2px 10px rgba(38, 24, 14, 0.05);
-  --shadow-md: 0 12px 32px rgba(38, 24, 14, 0.08);
+  --shadow-sm: 0 4px 18px rgba(24, 15, 8, 0.09);
+  --shadow-md: 0 14px 36px rgba(24, 15, 8, 0.14);
   --font-serif: 'Fraunces', Georgia, serif;
   --font-sans: 'Plus Jakarta Sans', 'Noto Sans Telugu', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
 }
@@ -33,13 +34,39 @@ html, body {
   margin: 0;
   padding: 0;
   min-height: 100%;
-  background: linear-gradient(175deg, var(--bg-accent) 0%, var(--bg) 380px, var(--bg) 100%);
-  background-attachment: fixed;
+  background: var(--bg);
   color: var(--ink);
   font-family: var(--font-sans);
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   transition: background 0.45s ease, color 0.3s ease;
+}
+
+/* Full-Viewport Scenic Temple Background */
+.temple-backdrop-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.temple-backdrop-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  transform: scale(1.02);
+  transition: opacity 0.35s ease;
+}
+
+.temple-backdrop-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--backdrop-overlay);
+  transition: background 0.45s ease;
 }
 
 a {
@@ -68,8 +95,9 @@ a:hover {
   position: sticky;
   top: 0;
   z-index: 40;
-  background: rgba(250, 247, 242, 0.94);
-  backdrop-filter: blur(10px);
+  background: rgba(255, 252, 246, 0.82);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
 }
 
@@ -218,9 +246,11 @@ input:focus, select:focus, textarea:focus {
 
 /* Main Container */
 .container {
+  position: relative;
+  z-index: 2;
   max-width: 1220px;
   margin: 0 auto;
-  padding: 24px 20px 80px;
+  padding: 28px 24px 96px;
 }
 
 /* Editorial Hero */
@@ -231,6 +261,8 @@ input:focus, select:focus, textarea:focus {
   align-items: center;
   padding: 24px;
   background: var(--surface);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow-sm);
@@ -290,8 +322,13 @@ input:focus, select:focus, textarea:focus {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 12px;
+  background: var(--surface);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+  box-shadow: var(--shadow-sm);
   margin-bottom: 22px;
 }
 
@@ -321,6 +358,8 @@ input:focus, select:focus, textarea:focus {
 /* Cards & Grids */
 .panel {
   background: var(--surface);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 20px;
@@ -658,7 +697,7 @@ input:focus, select:focus, textarea:focus {
 }
 
 @media print {
-  .site-header, .workspace-tabs, .voice-dock, .no-print {
+  .temple-backdrop-layer, .site-header, .workspace-tabs, .voice-dock, .no-print {
     display: none !important;
   }
   .container {
@@ -667,6 +706,7 @@ input:focus, select:focus, textarea:focus {
   .panel {
     box-shadow: none;
     border-color: #CCC;
+    background: #FFFFFF;
     break-inside: avoid;
   }
   .itinerary-day, .tier-card {

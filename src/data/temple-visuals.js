@@ -4,9 +4,11 @@
 export const DEFAULT_THEME = {
   templeId: 'default',
   themeName: 'All-India Sandstone & Terracotta',
+  backdropImage: './assets/bg-tirumala.jpg',
+  backdropOverlay: 'linear-gradient(180deg, rgba(250, 243, 229, 0.22) 0%, rgba(247, 236, 214, 0.44) 100%)',
   bg: '#FAF7F2',
   bgAccent: '#F1E6D4',
-  surfaceWarm: '#FBF4E9',
+  surfaceWarm: 'rgba(251, 244, 233, 0.9)',
   terracotta: '#B84A24',
   terracottaDark: '#943919',
   gold: '#9C6B19',
@@ -21,10 +23,12 @@ export const DEFAULT_THEME = {
 
 export const TEMPLE_THEMES = {
   ttd: {
-    themeName: 'Tirumala Seven Hills · Gold & Kumkum',
+    themeName: 'Tirumala Seven Hills · Golden Dawn Gopuram',
+    backdropImage: './assets/bg-tirumala.jpg',
+    backdropOverlay: 'linear-gradient(180deg, rgba(252, 240, 210, 0.20) 0%, rgba(244, 222, 175, 0.42) 100%)',
     bg: '#FAF5EC',
     bgAccent: '#F4E2BE',
-    surfaceWarm: '#FCF5E3',
+    surfaceWarm: 'rgba(252, 245, 227, 0.9)',
     terracotta: '#A93818',
     terracottaDark: '#85290F',
     gold: '#A67312',
@@ -37,10 +41,12 @@ export const TEMPLE_THEMES = {
     waterColor: '#3C869E'
   },
   sabarimala: {
-    themeName: 'Sannidhanam · Western Ghats Jade & Saffron',
+    themeName: 'Sabarimala · Western Ghats Emerald Forest',
+    backdropImage: './assets/bg-sabarimala.jpg',
+    backdropOverlay: 'linear-gradient(180deg, rgba(215, 236, 222, 0.22) 0%, rgba(28, 72, 48, 0.28) 100%)',
     bg: '#F3F8F5',
-    bgAccent: '#DCECE2',
-    surfaceWarm: '#EAF4EE',
+    bgAccent: '#CFE6D7',
+    surfaceWarm: 'rgba(234, 244, 238, 0.9)',
     terracotta: '#1E6346',
     terracottaDark: '#144732',
     gold: '#B06A18',
@@ -53,10 +59,12 @@ export const TEMPLE_THEMES = {
     waterColor: '#2F7D85'
   },
   vaishnodevi: {
-    themeName: 'Trikuta Peaks · Mountain Rose & Vermilion',
+    themeName: 'Trikuta Peaks · Himalayan Shrine & Mist',
+    backdropImage: './assets/bg-kedarnath.jpg',
+    backdropOverlay: 'linear-gradient(180deg, rgba(242, 225, 233, 0.24) 0%, rgba(120, 48, 68, 0.20) 100%)',
     bg: '#FAF4F6',
     bgAccent: '#EFE0E6',
-    surfaceWarm: '#FBF0F4',
+    surfaceWarm: 'rgba(251, 240, 244, 0.9)',
     terracotta: '#9E263D',
     terracottaDark: '#7C1A2D',
     gold: '#8D6A2E',
@@ -69,10 +77,12 @@ export const TEMPLE_THEMES = {
     waterColor: '#4888A6'
   },
   kashi: {
-    themeName: 'Kashi Dham · Chunar Sandstone & Ganga',
+    themeName: 'Kashi Dham · Sacred Ganga Ghats & Spires',
+    backdropImage: './assets/bg-kashi.jpg',
+    backdropOverlay: 'linear-gradient(180deg, rgba(250, 232, 205, 0.20) 0%, rgba(31, 95, 108, 0.22) 100%)',
     bg: '#FBF6EE',
     bgAccent: '#EFE0CA',
-    surfaceWarm: '#F9EFE0',
+    surfaceWarm: 'rgba(249, 239, 224, 0.9)',
     terracotta: '#A3481A',
     terracottaDark: '#80350F',
     gold: '#1F6B75',
@@ -85,10 +95,12 @@ export const TEMPLE_THEMES = {
     waterColor: '#2E7E8C'
   },
   shirdi: {
-    themeName: 'Shirdi · Dwarkamai Ochre & Sandalwood',
+    themeName: 'Shirdi · Dwarkamai Courtyard & Lamps',
+    backdropImage: './assets/hero-temple.jpg',
+    backdropOverlay: 'linear-gradient(180deg, rgba(250, 238, 218, 0.22) 0%, rgba(168, 120, 56, 0.22) 100%)',
     bg: '#FAF6F0',
     bgAccent: '#F0E3CC',
-    surfaceWarm: '#FCF4E6',
+    surfaceWarm: 'rgba(252, 244, 230, 0.9)',
     terracotta: '#9C5C14',
     terracottaDark: '#7B460B',
     gold: '#735329',
@@ -101,10 +113,12 @@ export const TEMPLE_THEMES = {
     waterColor: '#48889E'
   },
   hrce_madurai: {
-    themeName: 'Madurai · Maragatham Emerald & Gopuram Coral',
+    themeName: 'Madurai · Carved Rajagopuram & Lotus Tank',
+    backdropImage: './assets/bg-madurai.jpg',
+    backdropOverlay: 'linear-gradient(180deg, rgba(235, 244, 238, 0.18) 0%, rgba(166, 58, 72, 0.20) 100%)',
     bg: '#F4F9F6',
     bgAccent: '#E0EFE6',
-    surfaceWarm: '#ECF7F0',
+    surfaceWarm: 'rgba(236, 247, 240, 0.9)',
     terracotta: '#A63A48',
     terracottaDark: '#832935',
     gold: '#1F6B52',
@@ -117,10 +131,12 @@ export const TEMPLE_THEMES = {
     waterColor: '#2D857B'
   },
   hrce_rameswaram: {
-    themeName: 'Rameswaram · Bay Turquoise & Corridor Granite',
+    themeName: 'Rameswaram · Ocean Shores & Corridor Gopuram',
+    backdropImage: './assets/bg-coastal.jpg',
+    backdropOverlay: 'linear-gradient(180deg, rgba(225, 243, 248, 0.18) 0%, rgba(23, 103, 125, 0.24) 100%)',
     bg: '#F2F8FA',
     bgAccent: '#DBEDF3',
-    surfaceWarm: '#E8F4F8',
+    surfaceWarm: 'rgba(232, 244, 248, 0.9)',
     terracotta: '#17677D',
     terracottaDark: '#0F4D5E',
     gold: '#9E6822',
@@ -133,10 +149,12 @@ export const TEMPLE_THEMES = {
     waterColor: '#1E829C'
   },
   hrce_palani: {
-    themeName: 'Palani Sivagiri · Vibhuti Sand & Saffron',
+    themeName: 'Palani Sivagiri · Dravidian Hilltop Shrine',
+    backdropImage: './assets/bg-madurai.jpg',
+    backdropOverlay: 'linear-gradient(180deg, rgba(250, 238, 215, 0.22) 0%, rgba(179, 84, 30, 0.22) 100%)',
     bg: '#FAF6F0',
     bgAccent: '#EFE4D2',
-    surfaceWarm: '#FBF5EA',
+    surfaceWarm: 'rgba(251, 245, 234, 0.9)',
     terracotta: '#B3541E',
     terracottaDark: '#8C3E12',
     gold: '#7A5C28',
@@ -149,10 +167,12 @@ export const TEMPLE_THEMES = {
     waterColor: '#44899C'
   },
   srisailam: {
-    themeName: 'Nallamala Hills · Rudraksha & Forest Slate',
+    themeName: 'Srisailam · Nallamala Forest & Sacred Hills',
+    backdropImage: './assets/bg-sabarimala.jpg',
+    backdropOverlay: 'linear-gradient(180deg, rgba(242, 230, 215, 0.22) 0%, rgba(92, 48, 24, 0.24) 100%)',
     bg: '#F8F5F1',
     bgAccent: '#E7DDD0',
-    surfaceWarm: '#F3ECE3',
+    surfaceWarm: 'rgba(243, 236, 227, 0.9)',
     terracotta: '#853D1E',
     terracottaDark: '#642B12',
     gold: '#2A634A',
@@ -165,10 +185,12 @@ export const TEMPLE_THEMES = {
     waterColor: '#2E7780'
   },
   yadadri: {
-    themeName: 'Yadagirigutta · Krishna Shila Stone & Brass',
+    themeName: 'Yadadri · Krishna Shila Gopuram & Courtyard',
+    backdropImage: './assets/bg-tirumala.jpg',
+    backdropOverlay: 'linear-gradient(180deg, rgba(235, 236, 245, 0.26) 0%, rgba(78, 72, 98, 0.24) 100%)',
     bg: '#F5F5F8',
     bgAccent: '#E3E4EC',
-    surfaceWarm: '#EFF0F5',
+    surfaceWarm: 'rgba(239, 240, 245, 0.9)',
     terracotta: '#8F4819',
     terracottaDark: '#6E340E',
     gold: '#4F4B61',
@@ -181,10 +203,12 @@ export const TEMPLE_THEMES = {
     waterColor: '#3E7A94'
   },
   kanaka_durga: {
-    themeName: 'Indrakeeladri · Pasupu Turmeric & Kumkum',
+    themeName: 'Indrakeeladri · Turmeric Sunrise & Hills',
+    backdropImage: './assets/bg-tirumala.jpg',
+    backdropOverlay: 'linear-gradient(180deg, rgba(252, 238, 198, 0.22) 0%, rgba(180, 55, 26, 0.20) 100%)',
     bg: '#FCF8EE',
     bgAccent: '#F6E7C1',
-    surfaceWarm: '#FDF3D7',
+    surfaceWarm: 'rgba(253, 243, 215, 0.9)',
     terracotta: '#B4371A',
     terracottaDark: '#8D260E',
     gold: '#A3700D',
@@ -197,10 +221,12 @@ export const TEMPLE_THEMES = {
     waterColor: '#3A889C'
   },
   bhadrachalam: {
-    themeName: 'Bhadrachalam · Godavari Azure & Ochre',
+    themeName: 'Bhadrachalam · Sacred Godavari River Ghats',
+    backdropImage: './assets/bg-kashi.jpg',
+    backdropOverlay: 'linear-gradient(180deg, rgba(226, 239, 248, 0.22) 0%, rgba(34, 91, 132, 0.24) 100%)',
     bg: '#F3F7FA',
     bgAccent: '#DFEAF4',
-    surfaceWarm: '#EAF2F8',
+    surfaceWarm: 'rgba(234, 242, 248, 0.9)',
     terracotta: '#225B84',
     terracottaDark: '#164262',
     gold: '#A16322',
@@ -213,10 +239,12 @@ export const TEMPLE_THEMES = {
     waterColor: '#2B7FA3'
   },
   simhachalam: {
-    themeName: 'Simhachalam · Sandalwood & Deep Maroon',
+    themeName: 'Simhachalam · Sandalwood Hills & Courtyard',
+    backdropImage: './assets/bg-madurai.jpg',
+    backdropOverlay: 'linear-gradient(180deg, rgba(249, 235, 222, 0.22) 0%, rgba(142, 44, 39, 0.22) 100%)',
     bg: '#FAF5F1',
     bgAccent: '#EFE0D2',
-    surfaceWarm: '#F9EFE5',
+    surfaceWarm: 'rgba(249, 239, 229, 0.9)',
     terracotta: '#8E2C27',
     terracottaDark: '#6D1D19',
     gold: '#A06D22',
@@ -229,10 +257,12 @@ export const TEMPLE_THEMES = {
     waterColor: '#458399'
   },
   puri_jagannath: {
-    themeName: 'Puri Coast · Kalinga Laterite & Sea Teal',
+    themeName: 'Puri Coast · Mahodadhi Sea & Sacred Spire',
+    backdropImage: './assets/bg-coastal.jpg',
+    backdropOverlay: 'linear-gradient(180deg, rgba(249, 230, 212, 0.20) 0%, rgba(31, 110, 122, 0.22) 100%)',
     bg: '#FBF6F1',
     bgAccent: '#F2E0CE',
-    surfaceWarm: '#FCF0E3',
+    surfaceWarm: 'rgba(252, 240, 227, 0.9)',
     terracotta: '#B5421D',
     terracottaDark: '#8F2E10',
     gold: '#1F6E7A',
@@ -245,10 +275,12 @@ export const TEMPLE_THEMES = {
     waterColor: '#258096'
   },
   somnath: {
-    themeName: 'Somnath · Arabian Sea Blue & Golden Limestone',
+    themeName: 'Somnath · Arabian Sea Horizon & Golden Stone',
+    backdropImage: './assets/bg-coastal.jpg',
+    backdropOverlay: 'linear-gradient(180deg, rgba(226, 239, 249, 0.18) 0%, rgba(29, 94, 130, 0.24) 100%)',
     bg: '#F4F7FA',
     bgAccent: '#DFE9F3',
-    surfaceWarm: '#ECF2F8',
+    surfaceWarm: 'rgba(236, 242, 248, 0.9)',
     terracotta: '#1D5E82',
     terracottaDark: '#124461',
     gold: '#A8741E',
@@ -261,10 +293,12 @@ export const TEMPLE_THEMES = {
     waterColor: '#1E7AA3'
   },
   ujjain_mahakal: {
-    themeName: 'Ujjain Mahakal · Bhasma Ash & Sindoor',
+    themeName: 'Ujjain Mahakal · Shipra River Ghats & Spires',
+    backdropImage: './assets/bg-kashi.jpg',
+    backdropOverlay: 'linear-gradient(180deg, rgba(238, 232, 226, 0.24) 0%, rgba(128, 45, 25, 0.22) 100%)',
     bg: '#F7F5F4',
     bgAccent: '#E7E3DF',
-    surfaceWarm: '#F1EEEC',
+    surfaceWarm: 'rgba(241, 238, 236, 0.9)',
     terracotta: '#B3391E',
     terracottaDark: '#8D2711',
     gold: '#635B54',
@@ -277,10 +311,12 @@ export const TEMPLE_THEMES = {
     waterColor: '#488196'
   },
   kedarnath: {
-    themeName: 'Kedarnath · Himalayan Slate & Copper Brass',
+    themeName: 'Kedarnath · Himalayan Snow Peaks & Valley Shrine',
+    backdropImage: './assets/bg-kedarnath.jpg',
+    backdropOverlay: 'linear-gradient(180deg, rgba(220, 233, 246, 0.16) 0%, rgba(30, 58, 86, 0.26) 100%)',
     bg: '#F3F6FA',
     bgAccent: '#DAE5F2',
-    surfaceWarm: '#EAF0F7',
+    surfaceWarm: 'rgba(234, 240, 247, 0.9)',
     terracotta: '#2A5575',
     terracottaDark: '#1B3D57',
     gold: '#966126',
@@ -293,10 +329,12 @@ export const TEMPLE_THEMES = {
     waterColor: '#3B84A6'
   },
   siddhivinayak: {
-    themeName: 'Prabhadevi · Sindoor Orange & Rose Brass',
+    themeName: 'Prabhadevi · Warm Courtyard & Oil Lamps',
+    backdropImage: './assets/hero-temple.jpg',
+    backdropOverlay: 'linear-gradient(180deg, rgba(252, 235, 224, 0.22) 0%, rgba(192, 74, 26, 0.20) 100%)',
     bg: '#FCF6F2',
     bgAccent: '#F6E2D5',
-    surfaceWarm: '#FDEEE4',
+    surfaceWarm: 'rgba(253, 238, 228, 0.9)',
     terracotta: '#C04A1A',
     terracottaDark: '#96350E',
     gold: '#9C6621',

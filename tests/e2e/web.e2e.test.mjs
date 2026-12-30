@@ -71,12 +71,21 @@ async function runE2E() {
     await page.waitForSelector('.crowd-svg-chart');
     await page.waitForSelector('#planner3dCanvas');
 
-    // Verify choosing a temple dynamically updates website background & theme palette + 3D map
+    // Verify choosing a temple dynamically updates the WHOLE background scene, hero illustration, & theme palette + 3D map
     const initialBg = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
+    const initialBackdropSrc = await page.getAttribute('#templeBackdropImg', 'src');
+    assert.match(initialBackdropSrc, /bg-tirumala\.jpg/);
     await page.click('[data-temple-id="sabarimala"]');
     const sabarimalaBg = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
+    const sabBackdropSrc = await page.getAttribute('#templeBackdropImg', 'src');
     assert.notEqual(sabarimalaBg, initialBg);
-    assert.match(await page.textContent('#activeTempleThemeLabel'), /Sannidhanam|Jade/i);
+    assert.match(sabBackdropSrc, /bg-sabarimala\.jpg/);
+    await page.waitForFunction(() => {
+      const el = document.getElementById('templeBackdropImg');
+      return el && el.complete && el.naturalWidth > 0;
+    });
+    assert.match(await page.getAttribute('#heroThemeImg', 'src'), /bg-sabarimala\.jpg/);
+    assert.match(await page.textContent('#activeTempleThemeLabel'), /Sabarimala|Western Ghats/i);
     await page.click('#planner3dZoomInBtn');
     await page.click('#planner3dMount .t3d-layer-chip[data-cat="access"]');
 
