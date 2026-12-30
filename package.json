@@ -1,0 +1,15 @@
+{
+  "name": "pilgrimmate-web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "PilgrimMate Web — Independent AI-powered pilgrimage planning, crowd prediction, route & budget optimization, verified temple rules Q&A, scam shield, and multilingual voice platform.",
+  "scripts": {
+    "test": "node --test tests/unit/*.test.js",
+    "test:e2e": "node tests/e2e/web.e2e.test.mjs",
+    "test:all": "npm test && npm run test:e2e"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}

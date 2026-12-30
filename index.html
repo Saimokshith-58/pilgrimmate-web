@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PilgrimMate Web — AI Pilgrimage Planner, Official Temple Directory & Scam Shield</title>
+  <meta name="description" content="Plan Indian temple pilgrimages with smart darshan crowd forecasting, multi-temple route optimization, family budget allocation, verified temple rules Q&A, scam link detection, and Telugu/Hindi/English voice help." />
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Telugu:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles/main.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <img src="./assets/favicon.svg" alt="PilgrimMate Emblem" />
+        <div>
+          <div class="brand-name">PilgrimMate Web</div>
+          <div class="brand-tag" id="brandTagline">All-India Sacred Yatra Planner & Verified Temple Guide</div>
+        </div>
+      </div>
+      <div class="header-controls">
+        <div class="lang-switch" role="group" aria-label="Language Selector">
+          <button type="button" class="lang-btn active" id="langEnBtn" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" id="langTeBtn" data-lang="te">తెలుగు</button>
+          <button type="button" class="lang-btn" id="langHiBtn" data-lang="hi">हिन्दी</button>
+        </div>
+        <button type="button" class="btn btn-sm" id="travelerBtn">Guest Mode</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero-section" aria-label="Natural Language Yatra Planner">
+      <div class="hero-copy">
+        <h1 id="heroTitle">Plan every darshan calmly, avoid unofficial traps, and travel prepared.</h1>
+        <p id="heroSubtitle">Compare official shrine booking portals, forecast crowd surges, optimize multi-temple routes, protect family budgets, and hear guidance in Telugu, Hindi, or English.</p>
+        <div class="hero-quick-bar">
+          <label for="nlPromptInput" class="sr-only">Describe your pilgrimage trip</label>
+          <input
+            type="text"
+            id="nlPromptInput"
+            value="Planning a Tirupati trip with my family. Five members, three days, budget ₹25,000, morning darshan, 1 senior citizen."
+            placeholder="Example: Tirupati and Srisailam, 4 members, 4 days, budget ₹30,000 from Hyderabad..."
+          />
+          <button type="button" class="btn btn-primary" id="nlPlanBtn">Plan with AI</button>
+        </div>
+        <div class="chip-row" aria-label="Sample Pilgrimage Prompts">
+          <button type="button" class="chip sample-prompt-chip" data-prompt="Planning a Tirupati trip with my family. Five members, three days, budget ₹25,000, morning darshan, 1 senior citizen.">Tirupati · 5 Members · ₹25k</button>
+          <button type="button" class="chip sample-prompt-chip" data-prompt="4 members from Hyderabad visiting Tirupati, Srisailam, and Yadadri in 5 days with 2 senior citizens, budget ₹42,000">AP–TS 3-Temple Circuit · Seniors</button>
+          <button type="button" class="chip sample-prompt-chip" data-prompt="Madurai, Rameswaram, and Palani 4 days trip from Chennai for 4 people budget ₹32,000">Tamil Nadu Heritage Circuit</button>
+          <button type="button" class="chip sample-prompt-chip" data-prompt="Kashi Vishwanath and Kedarnath 6 days from Delhi for 2 senior citizens budget ₹55,000 wheelchair">North Jyotirlinga + Senior Access</button>
+        </div>
+      </div>
+      <figure class="hero-art">
+        <img src="./assets/hero-temple.jpg" alt="Warm sunlit Indian stone temple courtyard illustration with oil lamps and pilgrims" />
+        <figcaption>18 official Indian pilgrimage portals · Transparent booking links, zero hidden booking fees</figcaption>
+      </figure>
+    </section>
+
+    <nav class="workspace-tabs no-print" role="tablist" aria-label="PilgrimMate Sections">
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true" id="tabBtnPlanner" data-tab="planner">AI Yatra Planner</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tabBtnDirectory" data-tab="directory">18 Temples Directory</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tabBtnRoute" data-tab="route">Route & Re-Planner</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tabBtnShield" data-tab="shield">Rules & Scam Shield</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tabBtnTrips" data-tab="trips">My Saved Trips</button>
+    </nav>
+
+    <!-- VIEW 1: AI YATRA PLANNER -->
+    <section id="viewPlanner" role="tabpanel" aria-labelledby="tabBtnPlanner">
+      <div class="panel no-print">
+        <div class="panel-header">
+          <h2>Customize Yatra Inputs & Selected Temples</h2>
+          <span class="temple-meta">Updates Crowd Forecast, Route TSP, Budget Allocation & Senior Care together</span>
+        </div>
+
+        <div class="field">
+          <label>Select Temples (1 or multiple for multi-temple route optimization)</label>
+          <div class="chip-row" id="templeSelectionPills"></div>
+        </div>
+
+        <div class="form-grid" style="margin-top: 12px;">
+          <div class="field">
+            <label for="plannerOriginSelect">Origin City</label>
+            <select id="plannerOriginSelect"></select>
+          </div>
+          <div class="field">
+            <label for="plannerStartDate">Start Date</label>
+            <input type="date" id="plannerStartDate" value="2027-01-20" />
+          </div>
+          <div class="field">
+            <label for="plannerDays">Days</label>
+            <input type="number" id="plannerDays" min="1" max="14" value="3" />
+          </div>
+          <div class="field">
+            <label for="plannerAdults">Adults</label>
+            <input type="number" id="plannerAdults" min="1" max="20" value="4" />
+          </div>
+          <div class="field">
+            <label for="plannerSeniors">Senior Citizens (60+)</label>
+            <input type="number" id="plannerSeniors" min="0" max="12" value="1" />
+          </div>
+          <div class="field">
+            <label for="plannerChildren">Children (&lt;12)</label>
+            <input type="number" id="plannerChildren" min="0" max="12" value="0" />
+          </div>
+          <div class="field">
+            <label for="plannerBudget">Total Family Budget (₹)</label>
+            <input type="number" id="plannerBudget" min="2000" step="500" value="25000" />
+          </div>
+          <div class="field">
+            <label for="plannerSlot">Darshan Preference</label>
+            <select id="plannerSlot">
+              <option value="morning">Morning Darshan</option>
+              <option value="evening">Afternoon / Evening Darshan</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="plannerMode">Travel Comfort</label>
+            <select id="plannerMode">
+              <option value="budget">Budget Rail / RTC Bus</option>
+              <option value="standard" selected>Balanced (3-AC / Shared Cab)</option>
+              <option value="comfort">Comfort SUV / Flight</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="plannerWheelchair">Mobility Requirement</label>
+            <select id="plannerWheelchair">
+              <option value="no">Standard Walking</option>
+              <option value="yes">Wheelchair / Battery Shuttle Priority</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap;">
+          <button type="button" class="btn btn-primary" id="generatePlanBtn">Generate Optimized Yatra Plan</button>
+          <button type="button" class="btn" id="saveTripBtn">Save Trip Locally</button>
+          <button type="button" class="btn btn-voice" id="readItineraryBtn">Read Itinerary Aloud</button>
+          <button type="button" class="btn" id="printItineraryBtn">Print / Save PDF</button>
+        </div>
+      </div>
+
+      <div id="planOutputSection"></div>
+    </section>
+
+    <!-- VIEW 2: 18 TEMPLES DIRECTORY -->
+    <section id="viewDirectory" class="hidden" role="tabpanel" aria-labelledby="tabBtnDirectory">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>All-India Verified Temple Booking Information</h2>
+          <span class="temple-meta">Direct official trust websites, darshan fees, timings & senior access</span>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="dirSearchInput">Search Temple, Deity or City</label>
+            <input type="text" id="dirSearchInput" placeholder="Search Tirupati, Jyotirlinga, Madurai, Kedarnath..." />
+          </div>
+          <div class="field">
+            <label for="dirCircuitFilter">Region / Circuit</label>
+            <select id="dirCircuitFilter">
+              <option value="all">All India (18 Major Temples)</option>
+              <option value="AP-TS">Andhra Pradesh &amp; Telangana</option>
+              <option value="South">South India &amp; TN HR&amp;CE</option>
+              <option value="Jyotirlinga">Jyotirlinga &amp; Shirdi / West</option>
+              <option value="Himalayan">North, Himalayan &amp; East Char Dham</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="dirExtensionOnly">Chrome Extension Autofill Ready</label>
+            <select id="dirExtensionOnly">
+              <option value="all">Show All Temples</option>
+              <option value="extension">Extension-Supported Official Portals (8 Shrines)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="temple-grid" id="dirTempleGrid"></div>
+    </section>
+
+    <!-- VIEW 3: MULTI-TEMPLE ROUTE OPTIMIZER & DYNAMIC RE-PLANNER -->
+    <section id="viewRoute" class="hidden" role="tabpanel" aria-labelledby="tabBtnRoute">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Multi-Temple Route Optimizer (TSP Shortest Path)</h2>
+          <span class="temple-meta">Minimizes road distance & travel cost while checking seasonal temple calendars</span>
+        </div>
+        <div class="field">
+          <label>Pick 2 to 8 Temples to Sequence</label>
+          <div class="chip-row" id="routeTemplePills"></div>
+        </div>
+        <div class="form-grid" style="margin-top: 12px;">
+          <div class="field">
+            <label for="routeOriginSelect">Start Hub</label>
+            <select id="routeOriginSelect"></select>
+          </div>
+          <div class="field">
+            <label for="routeModeSelect">Transit Mode</label>
+            <select id="routeModeSelect">
+              <option value="budget">Budget Rail / RTC Bus</option>
+              <option value="standard" selected>Balanced Rail + Cab</option>
+              <option value="comfort">Private AC SUV / Flight</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="routeReturnCheck">Loop Back to Origin</label>
+            <select id="routeReturnCheck">
+              <option value="yes" selected>Round-Trip Return</option>
+              <option value="no">One-Way End at Final Temple</option>
+            </select>
+          </div>
+          <div class="field" style="display:flex; align-items:flex-end;">
+            <button type="button" class="btn btn-primary" id="optimizeRouteBtn" style="width:100%;">Optimize Route Order</button>
+          </div>
+        </div>
+        <div id="routeResults" style="margin-top: 16px;"></div>
+      </div>
+
+      <div class="panel" id="replannerSection">
+        <div class="panel-header">
+          <h2>Dynamic Trip Re-Planner (Disruption Recovery)</h2>
+          <span class="temple-meta">Simulate unexpected travel delays, missed darshan slots, fatigue, weather blocks, or budget cuts</span>
+        </div>
+        <div class="chip-row" id="replannerButtons"></div>
+        <div id="replanResults" style="margin-top: 12px;"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: RULES RAG ASSISTANT & SCAM SHIELD -->
+    <section id="viewShield" class="hidden" role="tabpanel" aria-labelledby="tabBtnShield">
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Temple Rules &amp; Eligibility Assistant (Verified RAG)</h2>
+            <span class="temple-meta">Ask in English, Telugu, or Hindi</span>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="ragTempleSelect">Filter by Temple (optional)</label>
+              <select id="ragTempleSelect"></select>
+            </div>
+          </div>
+          <div class="field" style="margin-top: 10px;">
+            <label for="ragQuestionInput">Ask about dress code, phones, wheelchairs, timings, or IDs</label>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <input type="text" id="ragQuestionInput" placeholder="e.g. What is the dress code and mobile rule at Tirupati?" style="flex:1; min-width:220px;" />
+              <button type="button" class="btn btn-primary" id="ragAskBtn">Ask Rules</button>
+              <button type="button" class="btn btn-voice" id="ragVoiceAskBtn">Speak</button>
+            </div>
+          </div>
+          <div class="chip-row">
+            <button type="button" class="chip rag-sample-chip" data-q="What is the dress code and mobile phone rule for Tirupati TTD?">TTD Dress &amp; Phones</button>
+            <button type="button" class="chip rag-sample-chip" data-q="How can senior citizens avoid climbing steps at Palani or Vaishno Devi?">Senior Step Bypass</button>
+            <button type="button" class="chip rag-sample-chip" data-q="Can I enter Rameswaram sanctum in wet clothes after 22 theerthams?">Rameswaram Wet Cloth Rule</button>
+            <button type="button" class="chip rag-sample-chip" data-q="When is Kedarnath open and which official website sells helicopter tickets?">Kedarnath Season &amp; Heli</button>
+          </div>
+          <div id="ragAnswerBox" style="margin-top: 12px;"></div>
+          <button type="button" class="btn btn-sm btn-voice hidden" id="ragSpeakAnswerBtn" style="margin-top: 8px;">Listen to Answer</button>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Booking Readiness &amp; Scam Protection</h2>
+            <span class="temple-meta">Verify suspicious darshan, room &amp; helicopter links</span>
+          </div>
+          <div class="field">
+            <label for="scamUrlInput">Paste any booking website link or domain</label>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <input type="text" id="scamUrlInput" placeholder="e.g. https://ttdevasthanams.ap.gov.in or http://ttd-vip-tickets.com" style="flex:1; min-width:220px;" />
+              <button type="button" class="btn btn-primary" id="verifyLinkBtn">Verify Link</button>
+            </div>
+          </div>
+          <div class="chip-row">
+            <button type="button" class="chip scam-sample-chip" data-url="https://ttdevasthanams.ap.gov.in/">Test Official TTD</button>
+            <button type="button" class="chip scam-sample-chip" data-url="https://ttd-vip-confirm-booking.com/darshan">Test Fake TTD Reseller</button>
+            <button type="button" class="chip scam-sample-chip" data-url="https://bit.ly/kedarnath-heli-vip">Test Shortener / Heli Trap</button>
+            <button type="button" class="chip scam-sample-chip" data-url="https://online.sai.org.in/">Test Official Shirdi</button>
+          </div>
+          <div id="scamResultBox" style="margin-top: 12px;"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Active Trip Booking Status &amp; Window Tracker</h2>
+          <span class="temple-meta">Update status manually after booking directly on the official shrine website</span>
+        </div>
+        <div id="bookingTrackerRows"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 5: SAVED TRIPS & OPTIONAL TRAVELER PROFILE -->
+    <section id="viewTrips" class="hidden" role="tabpanel" aria-labelledby="tabBtnTrips">
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Optional Traveler Profile (Guest-Friendly)</h2>
+            <span class="temple-meta">Stored privately in your browser — no forced sign-in</span>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="profileNameInput">Traveler / Family Name</label>
+              <input type="text" id="profileNameInput" placeholder="e.g. Sharma Family" />
+            </div>
+            <div class="field">
+              <label for="profileCitySelect">Default Origin City</label>
+              <select id="profileCitySelect"></select>
+            </div>
+          </div>
+          <div style="margin-top: 12px; display:flex; gap:10px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" id="saveProfileBtn">Save Profile</button>
+            <button type="button" class="btn" id="exportDataBtn">Export Trips JSON</button>
+            <label class="btn" style="cursor:pointer;">
+              Import Backup JSON
+              <input type="file" id="importDataInput" accept="application/json,.json" class="sr-only" />
+            </label>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Booking Companion: Chrome Extension</h2>
+            <span class="badge badge-gold">Optional Companion</span>
+          </div>
+          <p class="temple-meta" style="margin-top:0;">
+            PilgrimMate Web works standalone without Chrome. When you are ready to enter passenger Aadhaar/passport details on supported official portals (TTD, Sabarimala, Vaishno Devi, Kashi, Shirdi, TN HR&amp;CE), use the <strong>PilgrimMate Chrome Extension</strong> for local encrypted autofill—keeping both tools cleanly independent.
+          </p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Saved Pilgrimage Itineraries</h2>
+          <span class="temple-meta">Reload or print any saved plan anytime</span>
+        </div>
+        <div id="savedTripsList"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Floating Multilingual Voice Dock -->
+  <div class="voice-dock no-print" role="region" aria-label="Voice Pilgrimage Assistant">
+    <button type="button" class="btn btn-sm btn-voice" id="voiceDockMicBtn">Ask by Voice</button>
+    <span class="voice-status-pill" id="voiceDockStatus">Voice ready (EN / తెలుగు / हिन्दी)</span>
+    <button type="button" class="btn btn-sm hidden" id="voiceDockStopBtn">Stop Audio</button>
+  </div>
+
+  <!-- Temple Detail Modal -->
+  <div class="modal-backdrop hidden" id="templeDetailModal" role="dialog" aria-modal="true" aria-labelledby="templeDetailTitle">
+    <div class="modal-card">
+      <div class="panel-header">
+        <h2 id="templeDetailTitle">Temple Details</h2>
+        <button type="button" class="btn btn-sm" id="closeTempleModalBtn">Close</button>
+      </div>
+      <div id="templeDetailBody"></div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/ui/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,155 @@
+import http from 'node:http';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright-core';
+
+const ROOT_DIR = path.resolve(import.meta.dirname, '../..');
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.jpg': 'image/jpeg',
+  '.png': 'image/png',
+  '.json': 'application/json'
+};
+
+function startStaticServer() {
+  const server = http.createServer(async (req, res) => {
+    try {
+      const reqPath = new URL(req.url, 'http://127.0.0.1').pathname;
+      const cleanPath = reqPath === '/' ? '/index.html' : reqPath;
+      const absPath = path.resolve(ROOT_DIR, `.${cleanPath}`);
+      if (!absPath.startsWith(ROOT_DIR)) {
+        res.writeHead(403);
+        res.end('Forbidden');
+        return;
+      }
+      const data = await fs.readFile(absPath);
+      const ext = path.extname(absPath).toLowerCase();
+      res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+      res.end(data);
+    } catch {
+      res.writeHead(404);
+      res.end('Not found');
+    }
+  });
+  return new Promise((resolve) => {
+    server.listen(0, '127.0.0.1', () => {
+      const addr = server.address();
+      resolve({ server, url: `http://127.0.0.1:${addr.port}` });
+    });
+  });
+}
+
+async function runE2E() {
+  const { server, url } = await startStaticServer();
+  const browser = await chromium.launch({ channel: 'chromium', headless: true, args: ['--no-sandbox'] });
+  const pageErrors = [];
+  const consoleErrors = [];
+
+  try {
+    const context = await browser.newContext({ viewport: { width: 1366, height: 860 } });
+    const page = await context.newPage();
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+
+    await page.goto(url, { waitUntil: 'networkidle' });
+
+    // 1. Verify Hero, Artwork & Initial 7-Category Plan
+    const h1Text = await page.textContent('#heroTitle');
+    assert.ok(h1Text.includes('Plan every darshan'));
+    const imgLoaded = await page.evaluate(() => {
+      const img = document.querySelector('.hero-art img');
+      return Boolean(img && img.complete && img.naturalWidth > 0);
+    });
+    assert.equal(imgLoaded, true, 'Generated hero-temple.jpg must load cleanly');
+    await page.waitForSelector('.crowd-svg-chart');
+
+    // 2. Test Natural-Language AI Multi-Temple Prompt + Senior Access
+    await page.fill('#nlPromptInput', '4 members from Hyderabad visiting Tirupati, Srisailam, and Yadadri in 5 days with 2 senior citizens, budget ₹42,000');
+    await page.click('#nlPlanBtn');
+    const outText = await page.textContent('#planOutputSection');
+    assert.match(outText, /7-Category Pilgrimage Plan/);
+    assert.match(outText, /Srisailam/);
+    assert.match(outText, /Economy Dharma Yatra/);
+    assert.match(outText, /Senior-Comfort Plan/);
+
+    // 3. Test 18 Temples Directory & Rules Modal
+    await page.click('#tabBtnDirectory');
+    await page.waitForSelector('#viewDirectory:not(.hidden)');
+    const cardCount = await page.locator('.temple-card').count();
+    assert.equal(cardCount, 18);
+
+    await page.fill('#dirSearchInput', 'Yadadri');
+    assert.equal(await page.locator('.temple-card').count(), 1);
+    await page.click('.dir-inspect-btn');
+    await page.waitForSelector('#templeDetailModal:not(.hidden)');
+    assert.match(await page.textContent('#templeDetailTitle'), /Yadadri/);
+    await page.click('#closeTempleModalBtn');
+    await page.waitForSelector('#templeDetailModal', { state: 'hidden' });
+
+    // 4. Test Multi-Temple Route Optimizer & Dynamic Trip Re-Planner
+    await page.click('#tabBtnRoute');
+    await page.waitForSelector('#viewRoute:not(.hidden)');
+    await page.click('#optimizeRouteBtn');
+    await page.waitForSelector('.route-svg-map');
+    const routeTxt = await page.textContent('#routeResults');
+    assert.match(routeTxt, /Optimal Sequence/);
+
+    await page.click('.replan-chip[data-scenario="budget_cut_20"]');
+    const replanTxt = await page.textContent('#replanResults');
+    assert.match(replanTxt, /Devasthanam/);
+
+    // 5. Test RAG Rules Q&A & Scam Shield
+    await page.click('#tabBtnShield');
+    await page.waitForSelector('#viewShield:not(.hidden)');
+    await page.fill('#ragQuestionInput', 'Can I enter Rameswaram sanctum in wet clothes?');
+    await page.click('#ragAskBtn');
+    assert.match(await page.textContent('#ragAnswerBox'), /Rameswaram/);
+
+    await page.fill('#scamUrlInput', 'https://ttd-vip-confirm-booking.com/darshan');
+    await page.click('#verifyLinkBtn');
+    const scamBad = await page.textContent('#scamResultBox');
+    assert.match(scamBad, /High Risk/);
+    assert.match(scamBad, /Verified Tirupati \(TTD\) Portal/);
+
+    await page.fill('#scamUrlInput', 'https://ttdevasthanams.ap.gov.in/');
+    await page.click('#verifyLinkBtn');
+    assert.match(await page.textContent('#scamResultBox'), /Verified Official/);
+
+    // 6. Test Multilingual Switching (Telugu & Hindi) & Trip Persistence across Reload
+    await page.click('#langTeBtn');
+    assert.match(await page.textContent('#tabBtnPlanner'), /యాత్ర/);
+    await page.click('#langHiBtn');
+    assert.match(await page.textContent('#tabBtnPlanner'), /यात्रा/);
+    await page.click('#langEnBtn');
+
+    await page.click('#tabBtnPlanner');
+    await page.click('#saveTripBtn');
+    await page.click('#tabBtnTrips');
+    assert.match(await page.textContent('#savedTripsList'), /Tirupati/);
+
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.click('#tabBtnTrips');
+    assert.match(await page.textContent('#savedTripsList'), /Tirupati/);
+
+    // 7. Mobile Viewport Overflow Check
+    await page.setViewportSize({ width: 390, height: 844 });
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 2);
+    assert.equal(overflow, false, 'Mobile viewport should not cause horizontal scroll overflow');
+
+    assert.deepEqual(pageErrors, [], `Unexpected page errors: ${pageErrors.join('; ')}`);
+    assert.deepEqual(consoleErrors, [], `Unexpected console errors: ${consoleErrors.join('; ')}`);
+    console.log('All PilgrimMate Web Chromium E2E tests PASSED!');
+  } finally {
+    await browser.close();
+    server.close();
+  }
+}
+
+await runE2E();
