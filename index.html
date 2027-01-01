@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -8,23 +8,25 @@
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Telugu:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles/main.css?v=1.0.3" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Telugu:wght@400;600&family=Playfair+Display:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles/main.css?v=1.1.0" />
 </head>
 <body>
   <div id="templeBackdropLayer" class="temple-backdrop-layer" aria-hidden="true">
     <img id="templeBackdropImg" class="temple-backdrop-img" src="./assets/bg-tirumala.jpg" alt="" />
     <div class="temple-backdrop-scrim"></div>
   </div>
+
   <header class="site-header">
     <div class="header-inner">
       <div class="brand">
         <img src="./assets/favicon.svg" alt="PilgrimMate Emblem" />
         <div>
-          <div class="brand-name">PilgrimMate Web</div>
+          <div class="brand-name">PilgrimMate</div>
           <div class="brand-tag" id="brandTagline">All-India Sacred Yatra Planner & Verified Temple Guide</div>
         </div>
       </div>
+
       <div class="header-controls">
         <span class="temple-theme-pill" id="activeTempleThemeBadge" title="Active Temple Theme">
           <span class="theme-dot"></span>
@@ -35,53 +37,85 @@
           <button type="button" class="lang-btn" id="langTeBtn" data-lang="te">తెలుగు</button>
           <button type="button" class="lang-btn" id="langHiBtn" data-lang="hi">हिन्दी</button>
         </div>
+        <button type="button" class="theme-toggle-btn" id="themeModeToggleBtn" aria-pressed="false" title="Toggle Evening / Darshan dark mode">
+          <span id="themeToggleIcon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="pm-icon" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </span>
+          <span class="theme-toggle-label" id="themeToggleLabel">Evening</span>
+        </button>
         <button type="button" class="btn btn-sm" id="travelerBtn">Guest Mode</button>
       </div>
     </div>
+
+    <!-- Single semantic nav: horizontal sticky rail on desktop, fixed bottom tab bar on mobile -->
+    <nav class="workspace-tabs no-print" role="tablist" aria-label="PilgrimMate Sections">
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true" id="tabBtnPlanner" data-tab="planner">
+        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="pm-icon" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>
+        <span class="tab-label">AI Yatra Planner</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tabBtnDirectory" data-tab="directory">
+        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="pm-icon" aria-hidden="true"><line x1="3" y1="22" x2="21" y2="22"/><line x1="6" y1="18" x2="6" y2="11"/><line x1="10" y1="18" x2="10" y2="11"/><line x1="14" y1="18" x2="14" y2="11"/><line x1="18" y1="18" x2="18" y2="11"/><polygon points="12 2 20 7 4 7"/></svg>
+        <span class="tab-label">18 Temples Directory</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tabBtnRoute" data-tab="route">
+        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="pm-icon" aria-hidden="true"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>
+        <span class="tab-label">Route &amp; Re-Planner</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tabBtnShield" data-tab="shield">
+        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="pm-icon" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+        <span class="tab-label">Rules &amp; Scam Shield</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tabBtnTrips" data-tab="trips">
+        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="pm-icon" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+        <span class="tab-label">My Saved Trips</span>
+      </button>
+    </nav>
   </header>
 
-  <main class="container">
-    <section class="hero-section" aria-label="Natural Language Yatra Planner">
-      <div class="hero-copy">
-        <h1 id="heroTitle">Plan every darshan calmly, avoid unofficial traps, and travel prepared.</h1>
-        <p id="heroSubtitle">Compare official shrine booking portals, forecast crowd surges, optimize multi-temple routes, protect family budgets, and hear guidance in Telugu, Hindi, or English.</p>
-        <div class="hero-quick-bar">
-          <label for="nlPromptInput" class="sr-only">Describe your pilgrimage trip</label>
-          <input
-            type="text"
-            id="nlPromptInput"
-            value="Planning a Tirupati trip with my family. Five members, three days, budget ₹25,000, morning darshan, 1 senior citizen."
-            placeholder="Example: Tirupati and Srisailam, 4 members, 4 days, budget ₹30,000 from Hyderabad..."
-          />
-          <button type="button" class="btn btn-primary" id="nlPlanBtn">Plan with AI</button>
-        </div>
-        <div class="chip-row" aria-label="Sample Pilgrimage Prompts">
-          <button type="button" class="chip sample-prompt-chip" data-prompt="Planning a Tirupati trip with my family. Five members, three days, budget ₹25,000, morning darshan, 1 senior citizen.">Tirupati · 5 Members · ₹25k</button>
-          <button type="button" class="chip sample-prompt-chip" data-prompt="4 members from Hyderabad visiting Tirupati, Srisailam, and Yadadri in 5 days with 2 senior citizens, budget ₹42,000">AP–TS 3-Temple Circuit · Seniors</button>
-          <button type="button" class="chip sample-prompt-chip" data-prompt="Madurai, Rameswaram, and Palani 4 days trip from Chennai for 4 people budget ₹32,000">Tamil Nadu Heritage Circuit</button>
-          <button type="button" class="chip sample-prompt-chip" data-prompt="Kashi Vishwanath and Kedarnath 6 days from Delhi for 2 senior citizens budget ₹55,000 wheelchair">North Jyotirlinga + Senior Access</button>
-        </div>
+  <!-- Full-Width Atmospheric Hero with Single Floating Search Entry Point -->
+  <section class="hero-section" aria-label="Natural Language Yatra Planner">
+    <figure class="hero-art">
+      <img id="heroThemeImg" src="./assets/bg-tirumala.jpg" alt="Atmospheric illustration of the selected Indian temple environment" />
+      <div class="hero-scrim" aria-hidden="true"></div>
+      <figcaption id="heroArtCaption">Tirumala Seven Hills · Golden Dawn Gopuram</figcaption>
+    </figure>
+
+    <div class="hero-copy">
+      <div class="hero-eyebrow">18 Verified Indian Shrine Portals</div>
+      <h1 id="heroTitle">Plan every darshan calmly, avoid unofficial traps, and travel prepared.</h1>
+      <p id="heroSubtitle">Compare official shrine booking portals, forecast crowd surges, optimize multi-temple routes, protect family budgets, and hear guidance in Telugu, Hindi, or English.</p>
+
+      <div class="hero-floating-bar">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="pm-icon hero-search-icon" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <label for="nlPromptInput" class="sr-only">Describe your pilgrimage trip</label>
+        <input
+          type="text"
+          id="nlPromptInput"
+          value="Planning a Tirupati trip with my family. Five members, three days, budget ₹25,000, morning darshan, 1 senior citizen."
+          placeholder="Example: Tirupati and Srisailam, 4 members, 4 days, budget ₹30,000 from Hyderabad..."
+        />
+        <button type="button" class="btn btn-primary" id="nlPlanBtn">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="pm-icon" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>
+          <span class="btn-label">Plan with AI</span>
+        </button>
       </div>
-      <figure class="hero-art">
-        <img id="heroThemeImg" src="./assets/bg-tirumala.jpg" alt="Atmospheric illustration of the selected Indian temple environment" />
-        <figcaption id="heroArtCaption">Tirumala Seven Hills · Full-page theme adapts automatically to your chosen temple</figcaption>
-      </figure>
-    </section>
 
-    <nav class="workspace-tabs no-print" role="tablist" aria-label="PilgrimMate Sections">
-      <button type="button" class="tab-btn active" role="tab" aria-selected="true" id="tabBtnPlanner" data-tab="planner">AI Yatra Planner</button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tabBtnDirectory" data-tab="directory">18 Temples Directory</button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tabBtnRoute" data-tab="route">Route & Re-Planner</button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tabBtnShield" data-tab="shield">Rules & Scam Shield</button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tabBtnTrips" data-tab="trips">My Saved Trips</button>
-    </nav>
+      <div class="chip-row hero-chip-row" aria-label="Sample Pilgrimage Prompts">
+        <button type="button" class="chip sample-prompt-chip" data-prompt="Planning a Tirupati trip with my family. Five members, three days, budget ₹25,000, morning darshan, 1 senior citizen.">Tirupati · 5 Members · ₹25k</button>
+        <button type="button" class="chip sample-prompt-chip" data-prompt="4 members from Hyderabad visiting Tirupati, Srisailam, and Yadadri in 5 days with 2 senior citizens, budget ₹42,000">AP–TS 3-Temple Circuit · Seniors</button>
+        <button type="button" class="chip sample-prompt-chip" data-prompt="Madurai, Rameswaram, and Palani 4 days trip from Chennai for 4 people budget ₹32,000">Tamil Nadu Heritage Circuit</button>
+        <button type="button" class="chip sample-prompt-chip" data-prompt="Kashi Vishwanath and Kedarnath 6 days from Delhi for 2 senior citizens budget ₹55,000 wheelchair">North Jyotirlinga + Senior Access</button>
+      </div>
+    </div>
+  </section>
 
+  <main class="container">
     <!-- VIEW 1: AI YATRA PLANNER -->
     <section id="viewPlanner" role="tabpanel" aria-labelledby="tabBtnPlanner">
       <div class="panel no-print">
         <div class="panel-header">
-          <h2 id="plannerHeading">Customize Yatra Inputs & Selected Temples</h2>
-          <span class="temple-meta">Updates Crowd Forecast, Route TSP, Budget Allocation & Senior Care together</span>
+          <h2 id="plannerHeading">Customize Yatra Inputs &amp; Selected Temples</h2>
+          <span class="temple-meta">Updates Crowd Forecast, Route TSP, Budget Allocation &amp; Senior Care together</span>
         </div>
 
         <div class="field">
@@ -89,7 +123,7 @@
           <div class="chip-row" id="templeSelectionPills"></div>
         </div>
 
-        <div class="form-grid" style="margin-top: 12px;">
+        <div class="form-grid" style="margin-top: 16px;">
           <div class="field">
             <label for="plannerOriginSelect">Origin City</label>
             <select id="plannerOriginSelect"></select>
@@ -142,11 +176,23 @@
           </div>
         </div>
 
-        <div style="margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
-          <button type="button" class="btn btn-primary" id="generatePlanBtn">Generate Optimized Yatra Plan</button>
-          <button type="button" class="btn" id="saveTripBtn">Save Trip Locally</button>
-          <button type="button" class="btn btn-voice" id="readItineraryBtn">Read Itinerary Aloud</button>
-          <button type="button" class="btn" id="printItineraryBtn">Print / Save PDF</button>
+        <div style="margin-top: 20px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
+          <button type="button" class="btn btn-primary" id="generatePlanBtn">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="pm-icon" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+            <span class="btn-label">Generate Optimized Yatra Plan</span>
+          </button>
+          <button type="button" class="btn" id="saveTripBtn">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="pm-icon" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+            <span class="btn-label">Save Trip Locally</span>
+          </button>
+          <button type="button" class="btn btn-voice" id="readItineraryBtn">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="pm-icon" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+            <span class="btn-label">Read Itinerary Aloud</span>
+          </button>
+          <button type="button" class="btn" id="printItineraryBtn">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="pm-icon" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>
+            <span class="btn-label">Print / Save PDF</span>
+          </button>
           <span id="printStatusTip" class="inline-status-ok hidden" role="status"></span>
         </div>
       </div>
@@ -159,7 +205,7 @@
       <div class="panel">
         <div class="panel-header">
           <h2 id="directoryHeading">All-India Verified Temple Booking Information</h2>
-          <span class="temple-meta">Direct official trust websites, darshan fees, timings & senior access</span>
+          <span class="temple-meta">Direct official trust websites, darshan fees, timings &amp; senior access</span>
         </div>
         <div class="form-grid">
           <div class="field">
@@ -193,13 +239,13 @@
       <div class="panel">
         <div class="panel-header">
           <h2 id="routeHeading">Multi-Temple Route Optimizer (TSP Shortest Path)</h2>
-          <span class="temple-meta">Minimizes road distance & travel cost while checking seasonal temple calendars</span>
+          <span class="temple-meta">Minimizes road distance &amp; travel cost while checking seasonal temple calendars</span>
         </div>
         <div class="field">
           <label>Pick 2 to 8 Temples to Sequence</label>
           <div class="chip-row" id="routeTemplePills"></div>
         </div>
-        <div class="form-grid" style="margin-top: 12px;">
+        <div class="form-grid" style="margin-top: 16px;">
           <div class="field">
             <label for="routeOriginSelect">Start Hub</label>
             <select id="routeOriginSelect"></select>
@@ -223,7 +269,7 @@
             <button type="button" class="btn btn-primary" id="optimizeRouteBtn" style="width:100%;">Optimize Route Order</button>
           </div>
         </div>
-        <div id="routeResults" style="margin-top: 16px;"></div>
+        <div id="routeResults" style="margin-top: 20px;"></div>
       </div>
 
       <div class="panel" id="replannerSection">
@@ -232,7 +278,7 @@
           <span class="temple-meta">Simulate unexpected travel delays, missed darshan slots, fatigue, weather blocks, or budget cuts</span>
         </div>
         <div class="chip-row" id="replannerButtons"></div>
-        <div id="replanResults" style="margin-top: 12px;"></div>
+        <div id="replanResults" style="margin-top: 14px;"></div>
       </div>
     </section>
 
@@ -250,12 +296,15 @@
               <select id="ragTempleSelect"></select>
             </div>
           </div>
-          <div class="field" style="margin-top: 10px;">
+          <div class="field" style="margin-top: 12px;">
             <label for="ragQuestionInput">Ask about dress code, phones, wheelchairs, timings, or IDs</label>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
               <input type="text" id="ragQuestionInput" placeholder="e.g. What is the dress code and mobile rule at Tirupati?" style="flex:1; min-width:220px;" />
               <button type="button" class="btn btn-primary" id="ragAskBtn">Ask Rules</button>
-              <button type="button" class="btn btn-voice" id="ragVoiceAskBtn">Speak</button>
+              <button type="button" class="btn btn-voice" id="ragVoiceAskBtn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="pm-icon" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+                <span>Speak</span>
+              </button>
             </div>
           </div>
           <div class="chip-row">
@@ -264,8 +313,11 @@
             <button type="button" class="chip rag-sample-chip" data-q="Can I enter Rameswaram sanctum in wet clothes after 22 theerthams?">Rameswaram Wet Cloth Rule</button>
             <button type="button" class="chip rag-sample-chip" data-q="When is Kedarnath open and which official website sells helicopter tickets?">Kedarnath Season &amp; Heli</button>
           </div>
-          <div id="ragAnswerBox" style="margin-top: 12px;"></div>
-          <button type="button" class="btn btn-sm btn-voice hidden" id="ragSpeakAnswerBtn" style="margin-top: 8px;">Listen to Answer</button>
+          <div id="ragAnswerBox" style="margin-top: 14px;"></div>
+          <button type="button" class="btn btn-sm btn-voice hidden" id="ragSpeakAnswerBtn" style="margin-top: 10px;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="pm-icon" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+            <span>Listen to Answer</span>
+          </button>
         </div>
 
         <div class="panel">
@@ -275,7 +327,7 @@
           </div>
           <div class="field">
             <label for="scamUrlInput">Paste any booking website link or domain</label>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
               <input type="text" id="scamUrlInput" placeholder="e.g. https://ttdevasthanams.ap.gov.in or http://ttd-vip-tickets.com" style="flex:1; min-width:220px;" />
               <button type="button" class="btn btn-primary" id="verifyLinkBtn">Verify Link</button>
             </div>
@@ -286,7 +338,7 @@
             <button type="button" class="chip scam-sample-chip" data-url="https://bit.ly/kedarnath-heli-vip">Test Shortener / Heli Trap</button>
             <button type="button" class="chip scam-sample-chip" data-url="https://online.sai.org.in/">Test Official Shirdi</button>
           </div>
-          <div id="scamResultBox" style="margin-top: 12px;"></div>
+          <div id="scamResultBox" style="margin-top: 14px;"></div>
         </div>
       </div>
 
@@ -317,11 +369,15 @@
               <select id="profileCitySelect"></select>
             </div>
           </div>
-          <div style="margin-top: 12px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          <div style="margin-top: 16px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
             <button type="button" class="btn btn-primary" id="saveProfileBtn">Save Profile</button>
-            <button type="button" class="btn" id="exportDataBtn">Export Trips JSON</button>
+            <button type="button" class="btn" id="exportDataBtn">
+              <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="pm-icon" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>Export Trips JSON</span>
+            </button>
             <label class="btn" style="cursor:pointer;">
-              Import Backup JSON
+              <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="pm-icon" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <span>Import Backup JSON</span>
               <input type="file" id="importDataInput" accept="application/json,.json" class="sr-only" />
             </label>
             <span id="profileSaveStatus" class="inline-status-ok hidden" role="status"></span>
@@ -333,7 +389,7 @@
             <h2>Booking Companion: Chrome Extension</h2>
             <span class="badge badge-gold">Optional Companion</span>
           </div>
-          <p class="temple-meta" style="margin-top:0;">
+          <p class="temple-meta" style="margin-top:0; line-height:1.65;">
             PilgrimMate Web works standalone without Chrome. When you are ready to enter passenger Aadhaar/passport details on supported official portals (TTD, Sabarimala, Vaishno Devi, Kashi, Shirdi, TN HR&amp;CE), use the <strong>PilgrimMate Chrome Extension</strong> for local encrypted autofill—keeping both tools cleanly independent.
           </p>
         </div>
@@ -349,11 +405,17 @@
     </section>
   </main>
 
-  <!-- Floating Multilingual Voice Dock -->
+  <!-- Floating Multilingual Voice Dock (above bottom tab bar on mobile) -->
   <div class="voice-dock no-print" role="region" aria-label="Voice Pilgrimage Assistant">
-    <button type="button" class="btn btn-sm btn-voice" id="voiceDockMicBtn">Ask by Voice</button>
+    <button type="button" class="btn btn-sm btn-voice" id="voiceDockMicBtn">
+      <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="pm-icon" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+      <span class="btn-label">Ask by Voice</span>
+    </button>
     <span class="voice-status-pill" id="voiceDockStatus">Voice ready (EN / తెలుగు / हिन्दी)</span>
-    <button type="button" class="btn btn-sm hidden" id="voiceDockStopBtn">Stop Audio</button>
+    <button type="button" class="btn btn-sm hidden" id="voiceDockStopBtn">
+      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="pm-icon" aria-hidden="true"><rect width="14" height="14" x="5" y="5" rx="2"/></svg>
+      <span>Stop Audio</span>
+    </button>
   </div>
 
   <!-- Temple Detail Modal -->
@@ -361,12 +423,15 @@
     <div class="modal-card">
       <div class="panel-header">
         <h2 id="templeDetailTitle">Temple Details</h2>
-        <button type="button" class="btn btn-sm" id="closeTempleModalBtn">Close</button>
+        <button type="button" class="btn btn-sm" id="closeTempleModalBtn">
+          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="pm-icon" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          <span>Close</span>
+        </button>
       </div>
       <div id="templeDetailBody"></div>
     </div>
   </div>
 
-  <script type="module" src="./src/ui/app.js?v=1.0.3"></script>
+  <script type="module" src="./src/ui/app.js?v=1.1.0"></script>
 </body>
 </html>

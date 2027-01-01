@@ -1,10 +1,10 @@
-import { TEMPLES, TEMPLE_MAP, ORIGIN_CITIES } from '../data/temples.js?v=1.0.3';
-import { parseNaturalPilgrimagePrompt, generateCompletePilgrimagePlan } from '../engines/ai-planner.js?v=1.0.3';
-import { optimizeTempleRoute } from '../engines/route-optimizer.js?v=1.0.3';
-import { queryTempleRulesRag } from '../engines/rules-rag.js?v=1.0.3';
-import { verifyBookingLink } from '../engines/scam-shield.js?v=1.0.3';
-import { DISRUPTION_SCENARIOS, replanTripOnDisruption } from '../engines/dynamic-replanner.js?v=1.0.3';
-import { I18N_STRINGS, buildSpokenItinerarySummary, buildSpokenAnswer } from '../engines/voice-i18n.js?v=1.0.3';
+import { TEMPLES, TEMPLE_MAP, ORIGIN_CITIES } from '../data/temples.js?v=1.1.0';
+import { parseNaturalPilgrimagePrompt, generateCompletePilgrimagePlan } from '../engines/ai-planner.js?v=1.1.0';
+import { optimizeTempleRoute } from '../engines/route-optimizer.js?v=1.1.0';
+import { queryTempleRulesRag } from '../engines/rules-rag.js?v=1.1.0';
+import { verifyBookingLink } from '../engines/scam-shield.js?v=1.1.0';
+import { DISRUPTION_SCENARIOS, replanTripOnDisruption } from '../engines/dynamic-replanner.js?v=1.1.0';
+import { I18N_STRINGS, buildSpokenItinerarySummary, buildSpokenAnswer } from '../engines/voice-i18n.js?v=1.1.0';
 import {
   loadAppState,
   saveAppState,
@@ -14,10 +14,11 @@ import {
   setManualBookingStatus,
   exportStateBackupJson,
   importStateBackupJson
-} from '../storage/trip-store.js?v=1.0.3';
-import { renderCrowdForecastSvg, renderRouteMapSvg } from './charts.js?v=1.0.3';
-import { applyTempleTheme } from './theme-engine.js?v=1.0.3';
-import { mountTemple3DMap } from './temple-3d-map.js?v=1.0.3';
+} from '../storage/trip-store.js?v=1.1.0';
+import { renderCrowdForecastSvg, renderRouteMapSvg } from './charts.js?v=1.1.0';
+import { applyTempleTheme, applyColorScheme } from './theme-engine.js?v=1.1.0';
+import { mountTemple3DMap } from './temple-3d-map.js?v=1.1.0';
+import { iconSvg } from './icons.js?v=1.1.0';
 
 function esc(val) {
   return String(val ?? '')
@@ -31,6 +32,16 @@ function fmtInr(amount) {
   return `₹${Math.round(Number(amount) || 0).toLocaleString('en-IN')}`;
 }
 
+function setControlLabel(el, text) {
+  if (!el) return;
+  const span = el.querySelector('.tab-label, .btn-label');
+  if (span) {
+    span.textContent = text;
+  } else {
+    el.textContent = text;
+  }
+}
+
 let appState = loadAppState();
 let selectedPlannerTempleIds = ['ttd'];
 let selectedRouteTempleIds = ['ttd', 'srisailam', 'yadadri'];
@@ -38,13 +49,25 @@ let currentPlan = null;
 let currentRouteResult = null;
 let lastRagResult = null;
 let currentLang = appState.profile.language || 'en';
+let currentColorScheme = appState.profile.colorScheme === 'dark' ? 'dark' : 'light';
 let activeThemeTempleId = 'ttd';
 let activePlanner3d = null;
 let activeModal3d = null;
 
+function syncColorSchemeUI(scheme) {
+  currentColorScheme = applyColorScheme(scheme);
+  const btn = document.getElementById('themeModeToggleBtn');
+  const iconWrap = document.getElementById('themeToggleIcon');
+  const labelEl = document.getElementById('themeToggleLabel');
+  const isDark = currentColorScheme === 'dark';
+  if (btn) btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+  if (iconWrap) iconWrap.innerHTML = iconSvg(isDark ? 'sun' : 'moon', 15);
+  if (labelEl) labelEl.textContent = isDark ? 'Day' : 'Evening';
+}
+
 function syncSiteTheme(templeId) {
   activeThemeTempleId = TEMPLE_MAP[templeId] ? templeId : (selectedPlannerTempleIds[0] || 'ttd');
-  const theme = applyTempleTheme(activeThemeTempleId);
+  const theme = applyTempleTheme(activeThemeTempleId, document.documentElement, currentColorScheme);
   const labelEl = document.getElementById('activeTempleThemeLabel');
   if (labelEl) labelEl.textContent = `Theme: ${theme.themeName}`;
   return theme;
@@ -68,6 +91,7 @@ const els = {
   heroSubtitle: document.getElementById('heroSubtitle'),
   nlPromptInput: document.getElementById('nlPromptInput'),
   nlPlanBtn: document.getElementById('nlPlanBtn'),
+  themeModeToggleBtn: document.getElementById('themeModeToggleBtn'),
   travelerBtn: document.getElementById('travelerBtn'),
   langBtns: document.querySelectorAll('.lang-btn'),
   tabBtns: document.querySelectorAll('.tab-btn'),
@@ -150,17 +174,17 @@ function applyLanguage(lang) {
   els.brandTagline.textContent = copy.brandTagline;
   els.heroTitle.textContent = copy.heroTitle;
   els.heroSubtitle.textContent = copy.heroSubtitle;
-  document.getElementById('tabBtnPlanner').textContent = copy.planTab;
-  document.getElementById('tabBtnDirectory').textContent = copy.directoryTab;
-  document.getElementById('tabBtnRoute').textContent = copy.routeTab;
-  document.getElementById('tabBtnShield').textContent = copy.shieldTab;
-  document.getElementById('tabBtnTrips').textContent = copy.tripsTab;
-  els.nlPlanBtn.textContent = copy.nlPlanBtn;
-  els.generatePlanBtn.textContent = copy.generatePlanBtn;
-  els.saveTripBtn.textContent = copy.saveTripBtn;
-  els.readItineraryBtn.textContent = copy.readItineraryBtn;
-  els.printItineraryBtn.textContent = copy.printItineraryBtn;
-  els.voiceDockMicBtn.textContent = copy.voiceDockMicBtn;
+  setControlLabel(document.getElementById('tabBtnPlanner'), copy.planTab);
+  setControlLabel(document.getElementById('tabBtnDirectory'), copy.directoryTab);
+  setControlLabel(document.getElementById('tabBtnRoute'), copy.routeTab);
+  setControlLabel(document.getElementById('tabBtnShield'), copy.shieldTab);
+  setControlLabel(document.getElementById('tabBtnTrips'), copy.tripsTab);
+  setControlLabel(els.nlPlanBtn, copy.nlPlanBtn);
+  setControlLabel(els.generatePlanBtn, copy.generatePlanBtn);
+  setControlLabel(els.saveTripBtn, copy.saveTripBtn);
+  setControlLabel(els.readItineraryBtn, copy.readItineraryBtn);
+  setControlLabel(els.printItineraryBtn, copy.printItineraryBtn);
+  setControlLabel(els.voiceDockMicBtn, copy.voiceDockMicBtn);
   const headingIds = ['plannerHeading', 'directoryHeading', 'routeHeading', 'replannerHeading', 'ragHeading', 'scamHeading', 'profileHeading', 'tripsHeading'];
   headingIds.forEach((id) => {
     const node = document.getElementById(id);
@@ -337,7 +361,7 @@ function renderPlanOutput(plan) {
           <tr><th>Tickets &amp; Official Links</th><td>${plan.sevenCategories.tickets
             .map(
               (tk) =>
-                `${esc(tk.templeName)}: ${esc(tk.darshanName)} (${fmtInr(tk.unitPriceInr)}/person → ${fmtInr(tk.totalInr)}) — <a href="${esc(tk.bookingPortalUrl)}" target="_blank" rel="noopener noreferrer">Official Portal ↗</a>`
+                `${esc(tk.templeName)}: ${esc(tk.darshanName)} (${fmtInr(tk.unitPriceInr)}/person → ${fmtInr(tk.totalInr)}) — <a href="${esc(tk.bookingPortalUrl)}" target="_blank" rel="noopener noreferrer">Official Portal ${iconSvg('externalLink', 13)}</a>`
             )
             .join('<br>')}</td></tr>
           <tr><th>Accommodation</th><td>${plan.sevenCategories.accommodation
@@ -542,7 +566,7 @@ function renderDirectory() {
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
         <button type="button" class="btn btn-sm btn-primary dir-add-btn" data-id="${esc(t.id)}">Add to Planner</button>
         <button type="button" class="btn btn-sm dir-inspect-btn" data-id="${esc(t.id)}">3D View &amp; Rules</button>
-        <a class="btn btn-sm" href="${esc(t.bookingPortalUrl)}" target="_blank" rel="noopener noreferrer">Official Site ↗</a>
+        <a class="btn btn-sm" href="${esc(t.bookingPortalUrl)}" target="_blank" rel="noopener noreferrer">Official Site ${iconSvg('externalLink', 13)}</a>
       </div>
     </article>
   `
@@ -577,8 +601,8 @@ function openTempleModal(templeId) {
     <p><strong>Senior &amp; Wheelchair Info:</strong> ${esc(t.accessibility.seniorRecommendation)} Assistive options: ${t.accessibility.assistiveOptions.map(esc).join(', ')}.</p>
     <p><strong>Medical Aid:</strong> ${esc(t.accessibility.medicalFacilities)}</p>
     <div id="modal3dMount" style="margin-top:14px;"></div>
-    <div style="margin-top:12px;">
-      <a class="btn btn-primary btn-sm" href="${esc(t.bookingPortalUrl)}" target="_blank" rel="noopener noreferrer">Open Official Booking Portal ↗</a>
+    <div style="margin-top:14px;">
+      <a class="btn btn-primary btn-sm" href="${esc(t.bookingPortalUrl)}" target="_blank" rel="noopener noreferrer">Open Official Booking Portal ${iconSvg('externalLink', 13)}</a>
     </div>
   `;
   els.templeDetailModal.classList.remove('hidden');
@@ -688,7 +712,7 @@ function runScamVerify() {
       <ul style="margin:6px 0 0; padding-left:18px;">
         ${res.reasons.map((r) => `<li>${esc(r)}</li>`).join('')}
       </ul>
-      ${res.officialRedirectUrl ? `<div style="margin-top:10px;"><a class="btn btn-sm btn-primary" href="${esc(res.officialRedirectUrl)}" target="_blank" rel="noopener noreferrer">Go to Verified ${esc(res.matchedTemple)} Portal ↗</a></div>` : ''}
+      ${res.officialRedirectUrl ? `<div style="margin-top:12px;"><a class="btn btn-sm btn-primary" href="${esc(res.officialRedirectUrl)}" target="_blank" rel="noopener noreferrer">Go to Verified ${esc(res.matchedTemple)} Portal ${iconSvg('externalLink', 13)}</a></div>` : ''}
     </div>
   `;
 }
@@ -711,7 +735,7 @@ function renderBookingTracker() {
               <td><strong>${esc(item.templeName)}</strong></td>
               <td>${esc(item.passName)}<br><span class="temple-meta">${item.advanceWindowDays ? `Opens ~${item.advanceWindowDays} days ahead` : 'Walk-in / Daily Counter'}</span></td>
               <td>${esc(item.idRequired)}</td>
-              <td><a href="${esc(item.bookingPortalUrl)}" target="_blank" rel="noopener noreferrer">${esc(item.officialDomain)} ↗</a></td>
+              <td><a href="${esc(item.bookingPortalUrl)}" target="_blank" rel="noopener noreferrer">${esc(item.officialDomain)} ${iconSvg('externalLink', 13)}</a></td>
               <td>
                 <select class="booking-status-select" data-temple="${esc(item.templeId)}">
                   ${['Not Started', 'Prepared', 'Booked', 'Confirmed'].map((s) => `<option value="${s}" ${curStatus === s ? 'selected' : ''}>${s}</option>`).join('')}
@@ -862,10 +886,18 @@ els.saveTripBtn.addEventListener('click', () => {
   appState = saveTripRecord(appState, currentPlan);
   renderSavedTrips();
   const prev = I18N_STRINGS[currentLang].saveTripBtn;
-  els.saveTripBtn.textContent = 'Trip Saved ✓';
+  setControlLabel(els.saveTripBtn, 'Trip Saved');
   setTimeout(() => {
-    els.saveTripBtn.textContent = I18N_STRINGS[currentLang].saveTripBtn || prev;
+    setControlLabel(els.saveTripBtn, I18N_STRINGS[currentLang].saveTripBtn || prev);
   }, 1800);
+});
+
+els.themeModeToggleBtn?.addEventListener('click', () => {
+  const nextScheme = currentColorScheme === 'dark' ? 'light' : 'dark';
+  appState = updateProfileInfo(appState, { colorScheme: nextScheme });
+  syncColorSchemeUI(nextScheme);
+  syncSiteTheme(activeThemeTempleId);
+  renderPlanner3dView(activeThemeTempleId);
 });
 
 els.dirSearchInput.addEventListener('input', renderDirectory);
@@ -916,8 +948,8 @@ els.saveProfileBtn.addEventListener('click', () => {
   els.plannerOriginSelect.value = cityId;
   els.routeOriginSelect.value = cityId;
   renderSavedTrips();
-  const prevText = els.saveProfileBtn.textContent;
-  els.saveProfileBtn.textContent = 'Profile Saved ✓';
+  const prevText = els.saveProfileBtn.textContent.trim();
+  setControlLabel(els.saveProfileBtn, 'Profile Saved');
   const statusEl = document.getElementById('profileSaveStatus');
   if (statusEl) {
     statusEl.textContent = cleanName
@@ -926,7 +958,7 @@ els.saveProfileBtn.addEventListener('click', () => {
     statusEl.classList.remove('hidden');
   }
   setTimeout(() => {
-    els.saveProfileBtn.textContent = prevText === 'Profile Saved ✓' ? 'Save Profile' : prevText;
+    setControlLabel(els.saveProfileBtn, prevText === 'Profile Saved' ? 'Save Profile' : prevText);
   }, 1800);
 });
 
@@ -962,6 +994,7 @@ els.templeDetailModal.addEventListener('click', (e) => {
 });
 
 // Boot Application
+syncColorSchemeUI(currentColorScheme);
 populateOriginSelects();
 applyLanguage(currentLang);
 renderTemplePills();

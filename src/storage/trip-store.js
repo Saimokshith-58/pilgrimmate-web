@@ -7,7 +7,8 @@ const DEFAULT_STATE = {
     mode: 'guest', // 'guest' | 'profile'
     name: '',
     homeCityId: 'hyderabad',
-    language: 'en'
+    language: 'en',
+    colorScheme: 'light' // 'light' | 'dark'
   },
   savedTrips: [],
   manualBookingStatuses: {}, // { [templeId]: 'Not Started' | 'Prepared' | 'Booked' | 'Confirmed' }

@@ -60,14 +60,29 @@ async function runE2E() {
 
     await page.goto(url, { waitUntil: 'networkidle' });
 
-    // 1. Verify Hero, Artwork & Initial 7-Category Plan
+    // 1. Verify Grounded Theme Tokens, Hero, Artwork & Initial 7-Category Plan
+    const lightTokens = await page.evaluate(() => {
+      const s = getComputedStyle(document.documentElement);
+      return {
+        theme: document.documentElement.dataset.theme,
+        bg: s.getPropertyValue('--bg').trim().toUpperCase(),
+        terracotta: s.getPropertyValue('--terracotta').trim().toUpperCase(),
+        gold: s.getPropertyValue('--gold').trim().toUpperCase()
+      };
+    });
+    assert.equal(lightTokens.theme, 'light');
+    assert.equal(lightTokens.bg, '#FAF6F0');
+    assert.equal(lightTokens.terracotta, '#C85A17');
+    assert.equal(lightTokens.gold, '#D4A359');
+
     const h1Text = await page.textContent('#heroTitle');
     assert.ok(h1Text.includes('Plan every darshan'));
     const imgLoaded = await page.evaluate(() => {
       const img = document.querySelector('.hero-art img');
       return Boolean(img && img.complete && img.naturalWidth > 0);
     });
-    assert.equal(imgLoaded, true, 'Generated hero-temple.jpg must load cleanly');
+    assert.equal(imgLoaded, true, 'Generated hero backdrop image must load cleanly');
+    await page.waitForSelector('.hero-floating-bar');
     await page.waitForSelector('.crowd-svg-chart');
     await page.waitForSelector('#planner3dCanvas');
 
@@ -88,6 +103,23 @@ async function runE2E() {
     assert.match(await page.textContent('#activeTempleThemeLabel'), /Sabarimala|Western Ghats/i);
     await page.click('#planner3dZoomInBtn');
     await page.click('#planner3dMount .t3d-layer-chip[data-cat="access"]');
+
+    // Verify Evening / Darshan dark mode toggle
+    await page.click('#themeModeToggleBtn');
+    const darkState = await page.evaluate(() => ({
+      theme: document.documentElement.dataset.theme,
+      bg: getComputedStyle(document.documentElement).getPropertyValue('--bg').trim().toUpperCase(),
+      label: document.getElementById('themeToggleLabel')?.textContent?.trim(),
+      backdropSrc: document.getElementById('templeBackdropImg')?.getAttribute('src')
+    }));
+    assert.equal(darkState.theme, 'dark');
+    assert.equal(darkState.bg, '#111827');
+    assert.equal(darkState.label, 'Day');
+    assert.match(darkState.backdropSrc, /bg-sabarimala\.jpg/, 'Dark mode must preserve selected temple scenic backdrop');
+
+    // Toggle back to light for standard checks
+    await page.click('#themeModeToggleBtn');
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'light');
 
     // 2. Test Natural-Language AI Multi-Temple Prompt + Senior Access
     await page.fill('#nlPromptInput', '4 members from Hyderabad visiting Tirupati, Srisailam, and Yadadri in 5 days with 2 senior citizens, budget ₹42,000');
@@ -144,7 +176,7 @@ async function runE2E() {
     await page.click('#verifyLinkBtn');
     assert.match(await page.textContent('#scamResultBox'), /Verified Official/);
 
-    // 6. Test Multilingual Switching (Telugu & Hindi), Profile Save Feedback & Persistence across Reload
+    // 6. Test Multilingual Switching (Telugu & Hindi), Profile Save Feedback, Dark Mode & Persistence across Reload
     await page.click('#langTeBtn');
     assert.match(await page.textContent('#tabBtnPlanner'), /యాత్ర/);
     assert.match(await page.textContent('#nlPlanBtn'), /AI తో/);
@@ -164,15 +196,35 @@ async function runE2E() {
     assert.match(await page.textContent('#profileSaveStatus'), /Sharma Family/);
     assert.equal(await page.inputValue('#routeOriginSelect'), 'chennai');
 
+    // Persist Evening / Darshan dark mode across reload
+    await page.click('#themeModeToggleBtn');
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
+
     await page.reload({ waitUntil: 'networkidle' });
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark', 'Dark mode must persist after reload');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim().toUpperCase()), '#111827');
     await page.click('#tabBtnTrips');
     assert.match(await page.textContent('#travelerBtn'), /Sharma Family/);
     assert.match(await page.textContent('#savedTripsList'), /Tirupati/);
 
-    // 7. Mobile Viewport Overflow Check
+    // 7. Mobile Viewport Overflow & Fixed Bottom Tab Bar Check
     await page.setViewportSize({ width: 390, height: 844 });
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 2);
-    assert.equal(overflow, false, 'Mobile viewport should not cause horizontal scroll overflow');
+    const mobileNav = await page.evaluate(() => {
+      const nav = document.querySelector('.workspace-tabs');
+      const rect = nav.getBoundingClientRect();
+      return {
+        overflow: document.documentElement.scrollWidth > window.innerWidth + 2,
+        position: getComputedStyle(nav).position,
+        bottomGap: Math.abs(window.innerHeight - rect.bottom)
+      };
+    });
+    assert.equal(mobileNav.overflow, false, 'Mobile viewport should not cause horizontal scroll overflow');
+    assert.equal(mobileNav.position, 'fixed', 'Mobile navigation should use a fixed bottom tab bar');
+    assert.ok(mobileNav.bottomGap <= 2, `Bottom tab bar should sit flush at viewport bottom (gap=${mobileNav.bottomGap}px)`);
+
+    // Switch back to light to verify no errors toggling both ways
+    await page.click('#themeModeToggleBtn');
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'light');
 
     assert.deepEqual(pageErrors, [], `Unexpected page errors: ${pageErrors.join('; ')}`);
     assert.deepEqual(consoleErrors, [], `Unexpected console errors: ${consoleErrors.join('; ')}`);

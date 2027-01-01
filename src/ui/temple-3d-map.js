@@ -1,4 +1,5 @@
 import { getTempleVisualSpec } from '../data/temple-visuals.js';
+import { iconSvg } from './icons.js?v=1.1.0';
 
 // Pure-JS 3D Perspective Projection & Painter's-Algorithm Architectural Renderer
 // Zero external dependencies; works offline, on GitHub Pages, mobile touchscreens, and headless Chromium.
@@ -140,14 +141,14 @@ export function mountTemple3DMap(containerEl, temple, prefix = 'planner3d') {
           <div class="temple-meta">${blueprint.architecture.replace('_', ' ').toUpperCase()} layout · Drag to rotate 3D · Click markers for gates, lockers &amp; senior paths</div>
         </div>
         <div class="temple-3d-controls">
-          <button type="button" class="btn btn-sm" id="${prefix}ZoomInBtn" aria-label="Zoom In">+</button>
-          <button type="button" class="btn btn-sm" id="${prefix}ZoomOutBtn" aria-label="Zoom Out">−</button>
-          <button type="button" class="btn btn-sm" id="${prefix}AutoSpinBtn">Auto-Rotate</button>
-          <button type="button" class="btn btn-sm" id="${prefix}ResetBtn">Reset View</button>
+          <button type="button" class="btn btn-sm" id="${prefix}ZoomInBtn" aria-label="Zoom In">${iconSvg('plus', 15)}</button>
+          <button type="button" class="btn btn-sm" id="${prefix}ZoomOutBtn" aria-label="Zoom Out">${iconSvg('minus', 15)}</button>
+          <button type="button" class="btn btn-sm" id="${prefix}AutoSpinBtn">${iconSvg('rotateCw', 14)}<span>Auto-Rotate</span></button>
+          <button type="button" class="btn btn-sm" id="${prefix}ResetBtn">${iconSvg('refreshCw', 14)}<span>Reset View</span></button>
         </div>
       </div>
 
-      <div class="chip-row" style="margin:8px 0;">
+      <div class="chip-row" style="margin:10px 0;">
         <button type="button" class="chip t3d-layer-chip selected" data-cat="all">All Landmarks</button>
         <button type="button" class="chip t3d-layer-chip" data-cat="access">Senior &amp; Wheelchair</button>
         <button type="button" class="chip t3d-layer-chip" data-cat="locker">Lockers &amp; Entry</button>
@@ -158,7 +159,7 @@ export function mountTemple3DMap(containerEl, temple, prefix = 'planner3d') {
         <canvas class="temple-3d-canvas" id="${prefix}Canvas" width="760" height="390" role="img" aria-label="Interactive 3D map of ${temple.shortName}"></canvas>
       </div>
 
-      <div class="chip-row" id="${prefix}LandmarkButtons" style="margin-top:10px;"></div>
+      <div class="chip-row" id="${prefix}LandmarkButtons" style="margin-top:12px;"></div>
       <div class="alert-box alert-safe" id="${prefix}LandmarkDetail" style="margin-bottom:0;"></div>
     </div>
   `;
@@ -226,14 +227,20 @@ export function mountTemple3DMap(containerEl, temple, prefix = 'planner3d') {
   let projectedPins = [];
 
   function drawScene() {
+    const isDark = typeof document !== 'undefined' && document.documentElement?.dataset?.theme === 'dark';
     const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-    grad.addColorStop(0, theme.skyTop);
-    grad.addColorStop(1, theme.skyBottom);
+    if (isDark) {
+      grad.addColorStop(0, '#0F172A');
+      grad.addColorStop(1, '#1E293B');
+    } else {
+      grad.addColorStop(0, theme.skyTop);
+      grad.addColorStop(1, theme.skyBottom);
+    }
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     // Draw subtle horizon compass hint
-    ctx.fillStyle = 'rgba(30, 24, 20, 0.42)';
+    ctx.fillStyle = isDark ? 'rgba(245, 239, 230, 0.58)' : 'rgba(31, 29, 26, 0.45)';
     ctx.font = '600 11px Plus Jakarta Sans, sans-serif';
     ctx.fillText(`3D Campus View · ${blueprint.waterLabel}`, 14, 22);
 
@@ -252,7 +259,7 @@ export function mountTemple3DMap(containerEl, temple, prefix = 'planner3d') {
       ctx.closePath();
       ctx.fillStyle = face.color;
       ctx.fill();
-      ctx.strokeStyle = 'rgba(30, 24, 20, 0.14)';
+      ctx.strokeStyle = isDark ? 'rgba(212, 163, 89, 0.22)' : 'rgba(31, 29, 26, 0.14)';
       ctx.lineWidth = 1;
       ctx.stroke();
     }
@@ -275,7 +282,9 @@ export function mountTemple3DMap(containerEl, temple, prefix = 'planner3d') {
       ctx.beginPath();
       ctx.moveTo(ground.sx, ground.sy);
       ctx.lineTo(head.sx, head.sy);
-      ctx.strokeStyle = isSelected ? '#1E1814' : 'rgba(30, 24, 20, 0.45)';
+      ctx.strokeStyle = isDark
+        ? (isSelected ? '#D4A359' : 'rgba(245, 239, 230, 0.55)')
+        : (isSelected ? '#1F1D1A' : 'rgba(31, 29, 26, 0.45)');
       ctx.lineWidth = isSelected ? 2.5 : 1.5;
       ctx.stroke();
 
@@ -298,11 +307,16 @@ export function mountTemple3DMap(containerEl, temple, prefix = 'planner3d') {
         const tw = ctx.measureText(lm.label).width + 14;
         const lx = Math.min(Math.max(tw / 2 + 8, head.sx), canvas.width - tw / 2 - 8);
         const ly = Math.max(24, head.sy - 26);
-        ctx.fillStyle = 'rgba(30, 24, 20, 0.9)';
+        ctx.fillStyle = isDark ? 'rgba(11, 17, 32, 0.94)' : 'rgba(31, 29, 26, 0.9)';
         ctx.beginPath();
         ctx.roundRect(lx - tw / 2, ly - 10, tw, 20, 6);
         ctx.fill();
-        ctx.fillStyle = '#FAF7F2';
+        if (isDark) {
+          ctx.strokeStyle = 'rgba(212, 163, 89, 0.65)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+        ctx.fillStyle = '#FAF6F0';
         ctx.fillText(lm.label, lx, ly);
       }
       ctx.textAlign = 'left';
@@ -380,7 +394,8 @@ export function mountTemple3DMap(containerEl, temple, prefix = 'planner3d') {
   const spinBtn = containerEl.querySelector(`#${prefix}AutoSpinBtn`);
   spinBtn.addEventListener('click', () => {
     autoSpin = !autoSpin;
-    spinBtn.textContent = autoSpin ? 'Pause Spin' : 'Auto-Rotate';
+    const labelSpan = spinBtn.querySelector('span');
+    if (labelSpan) labelSpan.textContent = autoSpin ? 'Pause Spin' : 'Auto-Rotate';
     if (autoSpin) {
       const tick = () => {
         if (!autoSpin) return;
