@@ -207,20 +207,24 @@ async function runE2E() {
     assert.match(await page.textContent('#travelerBtn'), /Sharma Family/);
     assert.match(await page.textContent('#savedTripsList'), /Tirupati/);
 
-    // 7. Mobile Viewport Overflow & Fixed Bottom Tab Bar Check
+    // 7. Mobile Viewport Overflow, Fixed Bottom Tab Bar & Voice Dock Clearance Check
     await page.setViewportSize({ width: 390, height: 844 });
     const mobileNav = await page.evaluate(() => {
       const nav = document.querySelector('.workspace-tabs');
-      const rect = nav.getBoundingClientRect();
+      const dock = document.querySelector('.voice-dock');
+      const navRect = nav.getBoundingClientRect();
+      const dockRect = dock.getBoundingClientRect();
       return {
         overflow: document.documentElement.scrollWidth > window.innerWidth + 2,
         position: getComputedStyle(nav).position,
-        bottomGap: Math.abs(window.innerHeight - rect.bottom)
+        bottomGap: Math.abs(window.innerHeight - navRect.bottom),
+        dockOverlap: dockRect.bottom > navRect.top
       };
     });
     assert.equal(mobileNav.overflow, false, 'Mobile viewport should not cause horizontal scroll overflow');
     assert.equal(mobileNav.position, 'fixed', 'Mobile navigation should use a fixed bottom tab bar');
     assert.ok(mobileNav.bottomGap <= 2, `Bottom tab bar should sit flush at viewport bottom (gap=${mobileNav.bottomGap}px)`);
+    assert.equal(mobileNav.dockOverlap, false, 'Floating voice dock must clear the mobile bottom tab bar without overlapping');
 
     // Switch back to light to verify no errors toggling both ways
     await page.click('#themeModeToggleBtn');
