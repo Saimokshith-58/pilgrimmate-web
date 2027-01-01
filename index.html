@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Telugu:wght@400;600&family=Playfair+Display:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles/main.css?v=1.1.1" />
+  <link rel="stylesheet" href="./styles/main.css?v=1.2.0" />
 </head>
 <body>
   <div id="templeBackdropLayer" class="temple-backdrop-layer" aria-hidden="true">
@@ -47,27 +47,27 @@
       </div>
     </div>
 
-    <!-- Single semantic nav: horizontal sticky rail on desktop, fixed bottom tab bar on mobile -->
-    <nav class="workspace-tabs no-print" role="tablist" aria-label="PilgrimMate Sections">
+    <!-- Single semantic nav: 5 primary tabs (sticky rail on desktop, fixed bottom bar on mobile) -->
+    <nav class="workspace-tabs no-print" role="tablist" aria-label="PilgrimMate Primary Tabs">
       <button type="button" class="tab-btn active" role="tab" aria-selected="true" id="tabBtnPlanner" data-tab="planner">
         <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="pm-icon" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>
-        <span class="tab-label">AI Yatra Planner</span>
+        <span class="tab-label">Trip Planner</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tabBtnDarshan" data-tab="darshan">
+        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="pm-icon" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>
+        <span class="tab-label">Darshan &amp; Crowd</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tabBtnTrains" data-tab="trains">
+        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="pm-icon" aria-hidden="true"><rect width="16" height="16" x="4" y="3" rx="2"/><path d="M4 11h16"/><path d="M12 3v8"/><path d="m8 19-2 3"/><path d="m18 22-2-3"/><path d="M8 15h.01"/><path d="M16 15h.01"/></svg>
+        <span class="tab-label">Trains</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tabBtnBuses" data-tab="buses">
+        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="pm-icon" aria-hidden="true"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>
+        <span class="tab-label">Buses</span>
       </button>
       <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tabBtnDirectory" data-tab="directory">
         <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="pm-icon" aria-hidden="true"><line x1="3" y1="22" x2="21" y2="22"/><line x1="6" y1="18" x2="6" y2="11"/><line x1="10" y1="18" x2="10" y2="11"/><line x1="14" y1="18" x2="14" y2="11"/><line x1="18" y1="18" x2="18" y2="11"/><polygon points="12 2 20 7 4 7"/></svg>
-        <span class="tab-label">18 Temples Directory</span>
-      </button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tabBtnRoute" data-tab="route">
-        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="pm-icon" aria-hidden="true"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>
-        <span class="tab-label">Route &amp; Re-Planner</span>
-      </button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tabBtnShield" data-tab="shield">
-        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="pm-icon" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
-        <span class="tab-label">Rules &amp; Scam Shield</span>
-      </button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tabBtnTrips" data-tab="trips">
-        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="pm-icon" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
-        <span class="tab-label">My Saved Trips</span>
+        <span class="tab-label">18 Temples</span>
       </button>
     </nav>
   </header>
@@ -110,8 +110,8 @@
   </section>
 
   <main class="container">
-    <!-- VIEW 1: AI YATRA PLANNER -->
-    <section id="viewPlanner" role="tabpanel" aria-labelledby="tabBtnPlanner">
+    <!-- VIEW 1: TRIP PLANNER -->
+    <section id="viewPlanner" class="tab-panel" role="tabpanel" aria-labelledby="tabBtnPlanner">
       <div class="panel no-print">
         <div class="panel-header">
           <h2 id="plannerHeading">Customize Yatra Inputs &amp; Selected Temples</h2>
@@ -200,8 +200,100 @@
       <div id="planOutputSection"></div>
     </section>
 
-    <!-- VIEW 2: 18 TEMPLES DIRECTORY -->
-    <section id="viewDirectory" class="hidden" role="tabpanel" aria-labelledby="tabBtnDirectory">
+    <!-- VIEW 2: DARSHAN & CROWD -->
+    <section id="viewDarshan" class="tab-panel hidden" role="tabpanel" aria-labelledby="tabBtnDarshan">
+      <div class="panel">
+        <div class="panel-header">
+          <h2 id="darshanHeading">Darshan Slots, Quota Booking Windows &amp; Crowd Forecast</h2>
+          <span class="temple-meta">Pick a temple and target date to check slots, advance booking windows, and crowd trends</span>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="darshanTempleSelect">Select Temple</label>
+            <select id="darshanTempleSelect"></select>
+          </div>
+          <div class="field">
+            <label for="darshanDateInput">Target Darshan Date</label>
+            <input type="date" id="darshanDateInput" value="2027-01-20" />
+          </div>
+        </div>
+      </div>
+      <div id="darshanContent"></div>
+    </section>
+
+    <!-- VIEW 3: TRAINS (INDIAN RAILWAYS) -->
+    <section id="viewTrains" class="tab-panel hidden" role="tabpanel" aria-labelledby="tabBtnTrains">
+      <div class="panel">
+        <div class="panel-header">
+          <h2 id="trainsHeading">Indian Railways Stations, Schedules &amp; Seat Estimates</h2>
+          <a class="btn btn-primary btn-sm" id="irctcGlobalBtn" href="https://www.irctc.co.in/nget/train-search" target="_blank" rel="noopener noreferrer">
+            <span>Check Live Availability on IRCTC</span>
+            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="pm-icon" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+          </a>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="trainOriginSelect">Origin City</label>
+            <select id="trainOriginSelect"></select>
+          </div>
+          <div class="field">
+            <label for="trainTempleSelect">Destination Temple</label>
+            <select id="trainTempleSelect"></select>
+          </div>
+          <div class="field">
+            <label for="trainDateInput">Journey Date</label>
+            <input type="date" id="trainDateInput" value="2027-01-20" />
+          </div>
+          <div class="field">
+            <label for="trainQuotaSelect">Booking Quota</label>
+            <select id="trainQuotaSelect">
+              <option value="GN" selected>GN — General Quota</option>
+              <option value="TQ">TQ — Tatkal Quota (D-1)</option>
+              <option value="SS">SS — Senior Citizen / Lower Berth</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div id="trainsContent"></div>
+    </section>
+
+    <!-- VIEW 4: BUSES (GOVT RTC + AC SLEEPER / VOLVO + GHAT SHUTTLES) -->
+    <section id="viewBuses" class="tab-panel hidden" role="tabpanel" aria-labelledby="tabBtnBuses">
+      <div class="panel">
+        <div class="panel-header">
+          <h2 id="busesHeading">Govt RTC, Volvo AC &amp; Ghat Shuttle Schedules</h2>
+          <span class="temple-meta">Direct state RTC portals (TGSRTC, APSRTC, KSRTC, TNSTC, MSRTC, UPSRTC) &amp; RedBus AC Sleeper</span>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="busOriginSelect">Origin City</label>
+            <select id="busOriginSelect"></select>
+          </div>
+          <div class="field">
+            <label for="busTempleSelect">Destination Temple</label>
+            <select id="busTempleSelect"></select>
+          </div>
+          <div class="field">
+            <label for="busDateInput">Journey Date</label>
+            <input type="date" id="busDateInput" value="2027-01-20" />
+          </div>
+          <div class="field">
+            <label for="busTypeSelect">Bus Type</label>
+            <select id="busTypeSelect">
+              <option value="all" selected>All Bus Types</option>
+              <option value="Express">Express / Hill Bus</option>
+              <option value="Super Luxury">Super Luxury / Ultra Deluxe</option>
+              <option value="Volvo AC">Volvo AC / Garuda / Shivneri</option>
+              <option value="AC Sleeper">AC Sleeper</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div id="busesContent"></div>
+    </section>
+
+    <!-- VIEW 5: 18 TEMPLES DIRECTORY -->
+    <section id="viewDirectory" class="tab-panel hidden" role="tabpanel" aria-labelledby="tabBtnDirectory">
       <div class="panel">
         <div class="panel-header">
           <h2 id="directoryHeading">All-India Verified Temple Booking Information</h2>
@@ -234,8 +326,8 @@
       <div class="temple-grid" id="dirTempleGrid"></div>
     </section>
 
-    <!-- VIEW 3: MULTI-TEMPLE ROUTE OPTIMIZER & DYNAMIC RE-PLANNER -->
-    <section id="viewRoute" class="hidden" role="tabpanel" aria-labelledby="tabBtnRoute">
+    <!-- SECONDARY VIEW: MULTI-TEMPLE ROUTE OPTIMIZER & DYNAMIC RE-PLANNER -->
+    <section id="viewRoute" class="tab-panel hidden" role="tabpanel" aria-labelledby="tabBtnRoute">
       <div class="panel">
         <div class="panel-header">
           <h2 id="routeHeading">Multi-Temple Route Optimizer (TSP Shortest Path)</h2>
@@ -282,8 +374,8 @@
       </div>
     </section>
 
-    <!-- VIEW 4: RULES RAG ASSISTANT & SCAM SHIELD -->
-    <section id="viewShield" class="hidden" role="tabpanel" aria-labelledby="tabBtnShield">
+    <!-- SECONDARY VIEW: RULES RAG ASSISTANT & SCAM SHIELD -->
+    <section id="viewShield" class="tab-panel hidden" role="tabpanel" aria-labelledby="tabBtnShield">
       <div class="grid-2">
         <div class="panel">
           <div class="panel-header">
@@ -351,8 +443,8 @@
       </div>
     </section>
 
-    <!-- VIEW 5: SAVED TRIPS & OPTIONAL TRAVELER PROFILE -->
-    <section id="viewTrips" class="hidden" role="tabpanel" aria-labelledby="tabBtnTrips">
+    <!-- SECONDARY VIEW: SAVED TRIPS & OPTIONAL TRAVELER PROFILE -->
+    <section id="viewTrips" class="tab-panel hidden" role="tabpanel" aria-labelledby="tabBtnTrips">
       <div class="grid-2">
         <div class="panel">
           <div class="panel-header">
@@ -405,6 +497,27 @@
     </section>
   </main>
 
+  <!-- Subtle Secondary Tools Rail (keeps sticky top bar strictly 5 primary tabs while keeping all tools 1 click away) -->
+  <footer class="tools-footer no-print" aria-label="More Pilgrimage Tools">
+    <div class="tools-footer-inner">
+      <span class="tools-footer-label">More Tools:</span>
+      <div class="tools-footer-links">
+        <button type="button" class="tool-link-btn" id="tabBtnRoute" data-tab="route">
+          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="pm-icon" aria-hidden="true"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>
+          <span class="btn-label">Route &amp; Re-Planner</span>
+        </button>
+        <button type="button" class="tool-link-btn" id="tabBtnShield" data-tab="shield">
+          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="pm-icon" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+          <span class="btn-label">Rules &amp; Scam Shield</span>
+        </button>
+        <button type="button" class="tool-link-btn" id="tabBtnTrips" data-tab="trips">
+          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="pm-icon" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+          <span class="btn-label">My Saved Trips</span>
+        </button>
+      </div>
+    </div>
+  </footer>
+
   <!-- Floating Multilingual Voice Dock (above bottom tab bar on mobile) -->
   <div class="voice-dock no-print" role="region" aria-label="Voice Pilgrimage Assistant">
     <button type="button" class="btn btn-sm btn-voice" id="voiceDockMicBtn">
@@ -432,6 +545,6 @@
     </div>
   </div>
 
-  <script type="module" src="./src/ui/app.js?v=1.1.0"></script>
+  <script type="module" src="./src/ui/app.js?v=1.2.0"></script>
 </body>
 </html>

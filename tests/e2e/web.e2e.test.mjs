@@ -60,7 +60,16 @@ async function runE2E() {
 
     await page.goto(url, { waitUntil: 'networkidle' });
 
-    // 1. Verify Grounded Theme Tokens, Hero, Artwork & Initial 7-Category Plan
+    // 1. Verify Strictly 5 Primary Tabs, Grounded Theme Tokens, Single Visible Section & Hash Sync
+    const navMeta = await page.evaluate(() => ({
+      tabIds: Array.from(document.querySelectorAll('nav.workspace-tabs .tab-btn')).map((b) => b.id),
+      visibleSections: Array.from(document.querySelectorAll('main > section')).filter((s) => !s.classList.contains('hidden')).map((s) => s.id),
+      hash: window.location.hash
+    }));
+    assert.deepEqual(navMeta.tabIds, ['tabBtnPlanner', 'tabBtnDarshan', 'tabBtnTrains', 'tabBtnBuses', 'tabBtnDirectory']);
+    assert.deepEqual(navMeta.visibleSections, ['viewPlanner']);
+    assert.equal(navMeta.hash, '#planner');
+
     const lightTokens = await page.evaluate(() => {
       const s = getComputedStyle(document.documentElement);
       return {
@@ -83,7 +92,6 @@ async function runE2E() {
     });
     assert.equal(imgLoaded, true, 'Generated hero backdrop image must load cleanly');
     await page.waitForSelector('.hero-floating-bar');
-    await page.waitForSelector('.crowd-svg-chart');
     await page.waitForSelector('#planner3dCanvas');
 
     // Verify choosing a temple dynamically updates the WHOLE background scene, hero illustration, & theme palette + 3D map
@@ -121,7 +129,48 @@ async function runE2E() {
     await page.click('#themeModeToggleBtn');
     assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'light');
 
-    // 2. Test Natural-Language AI Multi-Temple Prompt + Senior Access
+    // 1b. Verify Darshan & Crowd Tab (#darshan)
+    await page.click('#tabBtnDarshan');
+    await page.waitForSelector('#viewDarshan:not(.hidden)');
+    assert.equal(await page.evaluate(() => window.location.hash), '#darshan');
+    assert.deepEqual(
+      await page.evaluate(() => Array.from(document.querySelectorAll('main > section')).filter((s) => !s.classList.contains('hidden')).map((s) => s.id)),
+      ['viewDarshan']
+    );
+    await page.selectOption('#darshanTempleSelect', 'ttd');
+    await page.waitForSelector('#viewDarshan .crowd-svg-chart');
+    assert.match(await page.textContent('#darshanContent'), /Special Entry Darshan/);
+    assert.match(await page.textContent('#darshanContent'), /Quota Booking Windows/);
+
+    // 1c. Verify Trains Tab (#trains) + Quota Filter + IRCTC Link
+    await page.click('#tabBtnTrains');
+    await page.waitForSelector('#viewTrains:not(.hidden)');
+    assert.equal(await page.evaluate(() => window.location.hash), '#trains');
+    await page.selectOption('#trainOriginSelect', 'hyderabad');
+    await page.selectOption('#trainTempleSelect', 'ttd');
+    await page.selectOption('#trainQuotaSelect', 'TQ');
+    const trainsText = await page.textContent('#trainsContent');
+    assert.match(trainsText, /TPTY/);
+    assert.match(trainsText, /Narayanadri/);
+    assert.match(trainsText, /TQ OPENS D-1|AVL|RAC|WL/);
+    assert.match(trainsText, /Check Live Availability on IRCTC/);
+
+    // 1d. Verify Buses Tab (#buses) + Govt RTC + Ghat Shuttle
+    await page.click('#tabBtnBuses');
+    await page.waitForSelector('#viewBuses:not(.hidden)');
+    assert.equal(await page.evaluate(() => window.location.hash), '#buses');
+    await page.selectOption('#busOriginSelect', 'hyderabad');
+    await page.selectOption('#busTempleSelect', 'ttd');
+    await page.selectOption('#busTypeSelect', 'Volvo AC');
+    const busesText = await page.textContent('#busesContent');
+    assert.match(busesText, /TGSRTC/);
+    assert.match(busesText, /Last-Mile Hill & Ghat Shuttle/);
+    assert.match(busesText, /Check on RedBus/);
+
+    // 2. Return to Trip Planner (#planner) & Test Natural-Language AI Multi-Temple Prompt + Senior Access
+    await page.click('#tabBtnPlanner');
+    await page.waitForSelector('#viewPlanner:not(.hidden)');
+    assert.equal(await page.evaluate(() => window.location.hash), '#planner');
     await page.fill('#nlPromptInput', '4 members from Hyderabad visiting Tirupati, Srisailam, and Yadadri in 5 days with 2 senior citizens, budget ₹42,000');
     await page.click('#nlPlanBtn');
     const outText = await page.textContent('#planOutputSection');
@@ -131,9 +180,10 @@ async function runE2E() {
     assert.match(outText, /Senior-Comfort Plan/);
     await page.waitForSelector('#planner3dCanvas');
 
-    // 3. Test 18 Temples Directory & 3D Rules Modal
+    // 3. Test 18 Temples Directory (#directory) & 3D Rules Modal
     await page.click('#tabBtnDirectory');
     await page.waitForSelector('#viewDirectory:not(.hidden)');
+    assert.equal(await page.evaluate(() => window.location.hash), '#directory');
     const cardCount = await page.locator('.temple-card').count();
     assert.equal(cardCount, 18);
 
@@ -146,7 +196,7 @@ async function runE2E() {
     await page.click('#closeTempleModalBtn');
     await page.waitForSelector('#templeDetailModal', { state: 'hidden' });
 
-    // 4. Test Multi-Temple Route Optimizer & Dynamic Trip Re-Planner
+    // 4. Test Secondary Tool: Multi-Temple Route Optimizer & Dynamic Trip Re-Planner
     await page.click('#tabBtnRoute');
     await page.waitForSelector('#viewRoute:not(.hidden)');
     assert.equal(await page.inputValue('#routeOriginSelect'), 'hyderabad');
@@ -159,7 +209,7 @@ async function runE2E() {
     const replanTxt = await page.textContent('#replanResults');
     assert.match(replanTxt, /Devasthanam/);
 
-    // 5. Test RAG Rules Q&A & Scam Shield
+    // 5. Test Secondary Tool: RAG Rules Q&A & Scam Shield
     await page.click('#tabBtnShield');
     await page.waitForSelector('#viewShield:not(.hidden)');
     await page.fill('#ragQuestionInput', 'Can I enter Rameswaram sanctum in wet clothes?');
@@ -176,12 +226,15 @@ async function runE2E() {
     await page.click('#verifyLinkBtn');
     assert.match(await page.textContent('#scamResultBox'), /Verified Official/);
 
-    // 6. Test Multilingual Switching (Telugu & Hindi), Profile Save Feedback, Dark Mode & Persistence across Reload
+    // 6. Test Multilingual Switching (Telugu & Hindi), Profile Save Feedback, Dark Mode & Deep-Link Hash Reload
     await page.click('#langTeBtn');
     assert.match(await page.textContent('#tabBtnPlanner'), /యాత్ర/);
+    assert.match(await page.textContent('#tabBtnTrains'), /రైళ్లు/);
+    assert.match(await page.textContent('#tabBtnBuses'), /బస్సులు/);
     assert.match(await page.textContent('#nlPlanBtn'), /AI తో/);
     await page.click('#langHiBtn');
     assert.match(await page.textContent('#tabBtnPlanner'), /यात्रा/);
+    assert.match(await page.textContent('#tabBtnDarshan'), /दर्शन/);
     await page.click('#langEnBtn');
 
     await page.click('#tabBtnPlanner');
@@ -203,9 +256,17 @@ async function runE2E() {
     await page.reload({ waitUntil: 'networkidle' });
     assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark', 'Dark mode must persist after reload');
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim().toUpperCase()), '#111827');
-    await page.click('#tabBtnTrips');
+    await page.waitForSelector('#viewTrips:not(.hidden)');
     assert.match(await page.textContent('#travelerBtn'), /Sharma Family/);
     assert.match(await page.textContent('#savedTripsList'), /Tirupati/);
+
+    // Verify direct hash deep-link (#buses)
+    await page.goto(`${url}/#buses`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('#viewBuses:not(.hidden)');
+    assert.deepEqual(
+      await page.evaluate(() => Array.from(document.querySelectorAll('main > section')).filter((s) => !s.classList.contains('hidden')).map((s) => s.id)),
+      ['viewBuses']
+    );
 
     // 7. Mobile Viewport Overflow, Fixed Bottom Tab Bar & Voice Dock Clearance Check
     await page.setViewportSize({ width: 390, height: 844 });

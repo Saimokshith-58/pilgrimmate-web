@@ -1,10 +1,13 @@
-import { TEMPLES, TEMPLE_MAP, ORIGIN_CITIES } from '../data/temples.js?v=1.1.0';
-import { parseNaturalPilgrimagePrompt, generateCompletePilgrimagePlan } from '../engines/ai-planner.js?v=1.1.0';
-import { optimizeTempleRoute } from '../engines/route-optimizer.js?v=1.1.0';
-import { queryTempleRulesRag } from '../engines/rules-rag.js?v=1.1.0';
-import { verifyBookingLink } from '../engines/scam-shield.js?v=1.1.0';
-import { DISRUPTION_SCENARIOS, replanTripOnDisruption } from '../engines/dynamic-replanner.js?v=1.1.0';
-import { I18N_STRINGS, buildSpokenItinerarySummary, buildSpokenAnswer } from '../engines/voice-i18n.js?v=1.1.0';
+import { TEMPLES, TEMPLE_MAP, ORIGIN_CITIES } from '../data/temples.js?v=1.2.0';
+import { IRCTC_BOOKING_URL, TRAIN_QUOTAS, getTrainsForQuery } from '../data/trains.js?v=1.2.0';
+import { getBusesForQuery } from '../data/buses.js?v=1.2.0';
+import { recommendBestDates } from '../engines/crowd-predictor.js?v=1.2.0';
+import { parseNaturalPilgrimagePrompt, generateCompletePilgrimagePlan } from '../engines/ai-planner.js?v=1.2.0';
+import { optimizeTempleRoute } from '../engines/route-optimizer.js?v=1.2.0';
+import { queryTempleRulesRag } from '../engines/rules-rag.js?v=1.2.0';
+import { verifyBookingLink } from '../engines/scam-shield.js?v=1.2.0';
+import { DISRUPTION_SCENARIOS, replanTripOnDisruption } from '../engines/dynamic-replanner.js?v=1.2.0';
+import { I18N_STRINGS, buildSpokenItinerarySummary, buildSpokenAnswer } from '../engines/voice-i18n.js?v=1.2.0';
 import {
   loadAppState,
   saveAppState,
@@ -14,11 +17,11 @@ import {
   setManualBookingStatus,
   exportStateBackupJson,
   importStateBackupJson
-} from '../storage/trip-store.js?v=1.1.0';
-import { renderCrowdForecastSvg, renderRouteMapSvg } from './charts.js?v=1.1.0';
-import { applyTempleTheme, applyColorScheme } from './theme-engine.js?v=1.1.0';
-import { mountTemple3DMap } from './temple-3d-map.js?v=1.1.0';
-import { iconSvg } from './icons.js?v=1.1.0';
+} from '../storage/trip-store.js?v=1.2.0';
+import { renderCrowdForecastSvg, renderRouteMapSvg } from './charts.js?v=1.2.0';
+import { applyTempleTheme, applyColorScheme } from './theme-engine.js?v=1.2.0';
+import { mountTemple3DMap } from './temple-3d-map.js?v=1.2.0';
+import { iconSvg } from './icons.js?v=1.2.0';
 
 function esc(val) {
   return String(val ?? '')
@@ -95,8 +98,12 @@ const els = {
   travelerBtn: document.getElementById('travelerBtn'),
   langBtns: document.querySelectorAll('.lang-btn'),
   tabBtns: document.querySelectorAll('.tab-btn'),
+  toolBtns: document.querySelectorAll('.tool-link-btn'),
   views: {
     planner: document.getElementById('viewPlanner'),
+    darshan: document.getElementById('viewDarshan'),
+    trains: document.getElementById('viewTrains'),
+    buses: document.getElementById('viewBuses'),
     directory: document.getElementById('viewDirectory'),
     route: document.getElementById('viewRoute'),
     shield: document.getElementById('viewShield'),
@@ -118,6 +125,19 @@ const els = {
   readItineraryBtn: document.getElementById('readItineraryBtn'),
   printItineraryBtn: document.getElementById('printItineraryBtn'),
   planOutputSection: document.getElementById('planOutputSection'),
+  darshanTempleSelect: document.getElementById('darshanTempleSelect'),
+  darshanDateInput: document.getElementById('darshanDateInput'),
+  darshanContent: document.getElementById('darshanContent'),
+  trainOriginSelect: document.getElementById('trainOriginSelect'),
+  trainTempleSelect: document.getElementById('trainTempleSelect'),
+  trainDateInput: document.getElementById('trainDateInput'),
+  trainQuotaSelect: document.getElementById('trainQuotaSelect'),
+  trainsContent: document.getElementById('trainsContent'),
+  busOriginSelect: document.getElementById('busOriginSelect'),
+  busTempleSelect: document.getElementById('busTempleSelect'),
+  busDateInput: document.getElementById('busDateInput'),
+  busTypeSelect: document.getElementById('busTypeSelect'),
+  busesContent: document.getElementById('busesContent'),
   dirSearchInput: document.getElementById('dirSearchInput'),
   dirCircuitFilter: document.getElementById('dirCircuitFilter'),
   dirExtensionOnly: document.getElementById('dirExtensionOnly'),
@@ -155,15 +175,43 @@ const els = {
   closeTempleModalBtn: document.getElementById('closeTempleModalBtn')
 };
 
-function switchTab(tabKey) {
+const VALID_TABS = new Set(Object.keys(els.views));
+
+function switchTab(tabKey, { syncHash = true } = {}) {
+  const safeTab = VALID_TABS.has(tabKey) ? tabKey : 'planner';
   els.tabBtns.forEach((btn) => {
-    const active = btn.dataset.tab === tabKey;
+    const active = btn.dataset.tab === safeTab;
     btn.classList.toggle('active', active);
     btn.setAttribute('aria-selected', active ? 'true' : 'false');
   });
-  Object.entries(els.views).forEach(([k, section]) => {
-    section.classList.toggle('hidden', k !== tabKey);
+  els.toolBtns.forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.tab === safeTab);
   });
+  Object.entries(els.views).forEach(([k, section]) => {
+    if (!section) return;
+    const show = k === safeTab;
+    section.classList.toggle('hidden', !show);
+    if (show) {
+      // Restart smooth fade-in transition cleanly on every tab switch
+      section.classList.remove('is-entering');
+      void section.offsetWidth;
+      section.classList.add('is-entering');
+    }
+  });
+  if (safeTab === 'darshan') renderDarshanView();
+  if (safeTab === 'trains') renderTrainsView();
+  if (safeTab === 'buses') renderBusesView();
+  if (syncHash && typeof window !== 'undefined') {
+    const desiredHash = `#${safeTab}`;
+    if (window.location.hash !== desiredHash) {
+      window.history.replaceState(null, '', desiredHash);
+    }
+  }
+}
+
+function readTabFromHash() {
+  const raw = (typeof window !== 'undefined' ? window.location.hash : '').replace('#', '').trim().toLowerCase();
+  return VALID_TABS.has(raw) ? raw : 'planner';
 }
 
 function applyLanguage(lang) {
@@ -175,6 +223,9 @@ function applyLanguage(lang) {
   els.heroTitle.textContent = copy.heroTitle;
   els.heroSubtitle.textContent = copy.heroSubtitle;
   setControlLabel(document.getElementById('tabBtnPlanner'), copy.planTab);
+  setControlLabel(document.getElementById('tabBtnDarshan'), copy.darshanTab);
+  setControlLabel(document.getElementById('tabBtnTrains'), copy.trainsTab);
+  setControlLabel(document.getElementById('tabBtnBuses'), copy.busesTab);
   setControlLabel(document.getElementById('tabBtnDirectory'), copy.directoryTab);
   setControlLabel(document.getElementById('tabBtnRoute'), copy.routeTab);
   setControlLabel(document.getElementById('tabBtnShield'), copy.shieldTab);
@@ -185,7 +236,7 @@ function applyLanguage(lang) {
   setControlLabel(els.readItineraryBtn, copy.readItineraryBtn);
   setControlLabel(els.printItineraryBtn, copy.printItineraryBtn);
   setControlLabel(els.voiceDockMicBtn, copy.voiceDockMicBtn);
-  const headingIds = ['plannerHeading', 'directoryHeading', 'routeHeading', 'replannerHeading', 'ragHeading', 'scamHeading', 'profileHeading', 'tripsHeading'];
+  const headingIds = ['plannerHeading', 'darshanHeading', 'trainsHeading', 'busesHeading', 'directoryHeading', 'routeHeading', 'replannerHeading', 'ragHeading', 'scamHeading', 'profileHeading', 'tripsHeading'];
   headingIds.forEach((id) => {
     const node = document.getElementById(id);
     if (node && copy[id]) node.textContent = copy[id];
@@ -248,19 +299,30 @@ function startVoiceQuestion(targetInputEl, onAnswered) {
 }
 
 function populateOriginSelects() {
-  const html = ORIGIN_CITIES.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
-  els.plannerOriginSelect.innerHTML = html;
-  els.routeOriginSelect.innerHTML = html;
-  els.profileCitySelect.innerHTML = html;
+  const originHtml = ORIGIN_CITIES.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+  els.plannerOriginSelect.innerHTML = originHtml;
+  els.routeOriginSelect.innerHTML = originHtml;
+  els.profileCitySelect.innerHTML = originHtml;
+  els.trainOriginSelect.innerHTML = originHtml;
+  els.busOriginSelect.innerHTML = originHtml;
 
   const homeId = appState.profile.homeCityId || 'hyderabad';
   els.plannerOriginSelect.value = homeId;
   els.routeOriginSelect.value = homeId;
   els.profileCitySelect.value = homeId;
+  els.trainOriginSelect.value = homeId;
+  els.busOriginSelect.value = homeId;
+
+  const templeOptionsHtml = TEMPLES.map((t) => `<option value="${esc(t.id)}">${esc(t.shortName)} — ${esc(t.state)}</option>`).join('');
+  els.darshanTempleSelect.innerHTML = templeOptionsHtml;
+  els.trainTempleSelect.innerHTML = templeOptionsHtml;
+  els.busTempleSelect.innerHTML = templeOptionsHtml;
+  els.darshanTempleSelect.value = activeThemeTempleId;
+  els.trainTempleSelect.value = activeThemeTempleId;
+  els.busTempleSelect.value = activeThemeTempleId;
 
   els.ragTempleSelect.innerHTML =
-    '<option value="">All 18 Temples (Auto-detect)</option>' +
-    TEMPLES.map((t) => `<option value="${esc(t.id)}">${esc(t.shortName)} — ${esc(t.state)}</option>`).join('');
+    '<option value="">All 18 Temples (Auto-detect)</option>' + templeOptionsHtml;
 }
 
 function renderTemplePills() {
@@ -307,16 +369,6 @@ function renderPlanOutput(plan) {
         </div>
       `;
     })
-    .join('');
-
-  const altDateChips = (leadForecast?.alternatives || [])
-    .map(
-      (alt) => `
-      <button type="button" class="chip alt-date-chip" data-date="${esc(alt.date)}">
-        ${esc(alt.date)} (${esc(alt.dayLabel)}) — ${esc(alt.level)} (${alt.score}/100)
-      </button>
-    `
-    )
     .join('');
 
   const dayCardsHtml = plan.dayWiseItinerary
@@ -392,20 +444,20 @@ function renderPlanOutput(plan) {
     <div class="grid-2">
       <div class="panel">
         <div class="panel-header">
-          <h2>Smart Darshan Crowd Prediction</h2>
-          <span class="badge ${crowdBadgeClass(leadForecast.selected.level)}">${esc(leadForecast.selected.level)} (${leadForecast.selected.score}/100)</span>
+          <h2>Darshan, Trains &amp; Buses Snapshot</h2>
+          <span class="badge ${crowdBadgeClass(leadForecast.selected.level)}">Crowd: ${esc(leadForecast.selected.level)} (${leadForecast.selected.score}/100)</span>
         </div>
         <p style="margin-top:0; font-size:0.9rem;">
           <strong>${esc(leadForecast.templeName)}</strong> on <strong>${esc(leadForecast.selected.date)} (${esc(leadForecast.selected.dayLabel)})</strong>:
-          ${leadForecast.selected.isClosedSeason ? esc(leadForecast.selected.limitedScheduleNote) : `Est. wait ~${leadForecast.selected.estWaitMins} mins. ${esc(leadForecast.selected.recommendedWindow)}`}
+          ${leadForecast.selected.isClosedSeason ? esc(leadForecast.selected.limitedScheduleNote) : `Est. wait ~${leadForecast.selected.estWaitMins} mins. Open Darshan &amp; Crowd for slot cards, quota windows, and the 15-day forecast chart.`}
         </p>
-        <div class="temple-meta" style="margin-bottom:10px;">
-          Model drivers: ${leadForecast.selected.factors.map(esc).join(' · ')}
+        <div class="temple-meta" style="margin-bottom:14px;">
+          Nearest Rail: ${esc(plan.orderedTemples[0]?.nearestRail || 'Check Trains tab')}
         </div>
-        ${renderCrowdForecastSvg(leadForecast)}
-        <div style="margin-top:10px;">
-          <div class="temple-meta"><strong>Click a Recommended Lower-Crowd Date to Switch:</strong></div>
-          <div class="chip-row">${altDateChips || '<span class="temple-meta">No lower-crowd alternate needed.</span>'}</div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary btn-sm quick-tab-jump" data-jump="darshan">${iconSvg('calendar', 14)}<span>Open Darshan &amp; Crowd</span></button>
+          <button type="button" class="btn btn-sm quick-tab-jump" data-jump="trains">${iconSvg('train', 14)}<span>Browse Trains</span></button>
+          <button type="button" class="btn btn-sm quick-tab-jump" data-jump="buses">${iconSvg('bus', 14)}<span>Browse Buses</span></button>
         </div>
       </div>
 
@@ -471,12 +523,8 @@ function renderPlanOutput(plan) {
     </div>
   `;
 
-  // Bind clickable alternate dates inside chart or chips
-  els.planOutputSection.querySelectorAll('[data-date]').forEach((el) => {
-    el.addEventListener('click', () => {
-      els.plannerStartDate.value = el.dataset.date;
-      runPlannerFromControls();
-    });
+  els.planOutputSection.querySelectorAll('.quick-tab-jump').forEach((btn) => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.jump));
   });
 
   els.planOutputSection.querySelectorAll('.checklist-box').forEach((box) => {
@@ -520,10 +568,282 @@ function runPlannerFromControls() {
   els.routeOriginSelect.value = input.originId;
   els.routeModeSelect.value = input.travelMode;
   const primaryId = input.templeIds[input.templeIds.length - 1] || currentPlan.orderedTemples[0]?.id || 'ttd';
+  els.darshanTempleSelect.value = primaryId;
+  els.darshanDateInput.value = input.startDate;
+  els.trainOriginSelect.value = input.originId;
+  els.trainTempleSelect.value = primaryId;
+  els.trainDateInput.value = input.startDate;
+  els.busOriginSelect.value = input.originId;
+  els.busTempleSelect.value = primaryId;
+  els.busDateInput.value = input.startDate;
   syncSiteTheme(primaryId);
   renderTemplePills();
   renderPlanOutput(currentPlan);
+  renderDarshanView();
+  renderTrainsView();
+  renderBusesView();
   runRouteOptimizer();
+}
+
+function renderDarshanView() {
+  if (!els.darshanContent) return;
+  const templeId = els.darshanTempleSelect.value || activeThemeTempleId || 'ttd';
+  const dateStr = els.darshanDateInput.value || els.plannerStartDate.value || '2027-01-20';
+  const temple = TEMPLE_MAP[templeId] || TEMPLES[0];
+  const forecast = recommendBestDates(temple, dateStr);
+
+  const slotCardsHtml = temple.darshanOptions
+    .map(
+      (opt) => `
+      <article class="transit-card">
+        <div class="transit-card-head">
+          <div>
+            <h3>${esc(opt.name)}</h3>
+            <div class="temple-meta">${opt.priceInr === 0 ? 'Free / Counter Token' : `${fmtInr(opt.priceInr)} per pilgrim`} · Avg wait ~${opt.avgWaitMins} mins</div>
+          </div>
+          <span class="badge ${opt.advanceWindowDays >= 30 ? 'badge-gold' : 'badge-low'}">
+            ${opt.advanceWindowDays > 1 ? `Opens ~${opt.advanceWindowDays}d prior` : opt.advanceWindowDays === 1 ? 'Daily / 1d Window' : 'Walk-in / Counter'}
+          </span>
+        </div>
+        <div class="transit-detail-row">${iconSvg('clock', 14)}<span><strong>Slots:</strong> ${esc((opt.slotWindows || []).join(' · '))}</span></div>
+        <div class="transit-detail-row">${iconSvg('ticket', 14)}<span><strong>ID Proof:</strong> ${esc(opt.idRequired)}</span></div>
+        <p class="temple-meta" style="margin:6px 0 0; line-height:1.5;">${esc(opt.eligibility)}</p>
+      </article>
+    `
+    )
+    .join('');
+
+  const quotaRowsHtml = temple.darshanOptions
+    .map(
+      (opt) => `
+      <tr>
+        <td><strong>${esc(opt.name)}</strong></td>
+        <td>${opt.priceInr === 0 ? 'Free' : fmtInr(opt.priceInr)}</td>
+        <td>${opt.advanceWindowDays > 1 ? `~${opt.advanceWindowDays} days ahead` : opt.advanceWindowDays === 1 ? 'Day prior / counter' : 'On arrival'}</td>
+        <td>${esc(opt.idRequired)}</td>
+      </tr>
+    `
+    )
+    .join('');
+
+  const altDateChips = (forecast.alternatives || [])
+    .map(
+      (alt) => `
+      <button type="button" class="chip darshan-alt-date-chip" data-darshan-date="${esc(alt.date)}">
+        ${esc(alt.date)} (${esc(alt.dayLabel)}) — ${esc(alt.level)} (${alt.score}/100)
+      </button>
+    `
+    )
+    .join('');
+
+  els.darshanContent.innerHTML = `
+    <div class="panel">
+      <div class="panel-header">
+        <div>
+          <h2>${esc(temple.shortName)} — Smart Crowd Forecast</h2>
+          <div class="temple-meta">${esc(temple.city)}, ${esc(temple.state)} · Peak: ${esc(temple.peakDayLabels)}</div>
+        </div>
+        <span class="badge ${crowdBadgeClass(forecast.selected.level)}">${esc(forecast.selected.level)} (${forecast.selected.score}/100)</span>
+      </div>
+      <p style="margin-top:0; font-size:0.92rem;">
+        On <strong>${esc(forecast.selected.date)} (${esc(forecast.selected.dayLabel)})</strong>:
+        ${forecast.selected.isClosedSeason ? esc(forecast.selected.limitedScheduleNote) : `Est. wait ~${forecast.selected.estWaitMins} mins. ${esc(forecast.selected.recommendedWindow)}`}
+      </p>
+      <div class="temple-meta" style="margin-bottom:12px;">
+        Drivers: ${forecast.selected.factors.map(esc).join(' · ')}
+      </div>
+      ${renderCrowdForecastSvg(forecast)}
+      <div style="margin-top:14px;">
+        <div class="temple-meta"><strong>Click a Lower-Crowd Alternate Date:</strong></div>
+        <div class="chip-row">${altDateChips || '<span class="temple-meta">Selected date is already among the calmest days.</span>'}</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <h2>Darshan Slot Options</h2>
+        <a class="btn btn-primary btn-sm" href="${esc(temple.bookingPortalUrl)}" target="_blank" rel="noopener noreferrer">Official Booking Portal ${iconSvg('externalLink', 13)}</a>
+      </div>
+      <div class="transit-grid">${slotCardsHtml}</div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <h2>Quota Booking Windows &amp; Required ID</h2>
+        <span class="temple-meta">Always confirm release dates directly on the official shrine portal</span>
+      </div>
+      <div class="table-scroll">
+        <table class="summary-table">
+          <thead><tr><th>Darshan / Quota</th><th>Fee</th><th>Advance Window</th><th>ID Required</th></tr></thead>
+          <tbody>${quotaRowsHtml}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  els.darshanContent.querySelectorAll('[data-darshan-date]').forEach((el) => {
+    el.addEventListener('click', () => {
+      els.darshanDateInput.value = el.dataset.darshanDate;
+      els.plannerStartDate.value = el.dataset.darshanDate;
+      renderDarshanView();
+    });
+  });
+  els.darshanContent.querySelectorAll('[data-date]').forEach((el) => {
+    el.addEventListener('click', () => {
+      els.darshanDateInput.value = el.dataset.date;
+      els.plannerStartDate.value = el.dataset.date;
+      renderDarshanView();
+    });
+  });
+}
+
+function renderTrainsView() {
+  if (!els.trainsContent) return;
+  const originId = els.trainOriginSelect.value || els.plannerOriginSelect.value || 'hyderabad';
+  const templeId = els.trainTempleSelect.value || activeThemeTempleId || 'ttd';
+  const dateStr = els.trainDateInput.value || els.plannerStartDate.value || '2027-01-20';
+  const quota = els.trainQuotaSelect.value || 'GN';
+  const quotaInfo = TRAIN_QUOTAS.find((q) => q.id === quota) || TRAIN_QUOTAS[0];
+  const res = getTrainsForQuery({ originId, templeId, dateStr, quota });
+
+  const irctcBtn = document.getElementById('irctcGlobalBtn');
+  if (irctcBtn) irctcBtn.href = IRCTC_BOOKING_URL;
+
+  const trainCardsHtml = res.trains
+    .map(
+      (tr) => `
+      <article class="transit-card">
+        <div class="transit-card-head">
+          <div>
+            <div class="transit-code-row">
+              <span class="badge badge-gold">${esc(tr.number)}</span>
+              <span class="badge ${tr.runsOnDay ? 'badge-safe' : 'badge-warn'}">${tr.runsOnDay ? 'Runs on Selected Day' : 'Check Running Days'}</span>
+            </div>
+            <h3>${esc(tr.name)}</h3>
+            <div class="temple-meta">${esc(tr.fromCode)} → ${esc(tr.toCode)} · via ${esc(tr.boardingHubLabel)}</div>
+          </div>
+          <div class="transit-time-block">
+            <strong>${esc(tr.departure)} → ${esc(tr.arrival)}</strong>
+            <span class="temple-meta">${esc(tr.duration)}</span>
+          </div>
+        </div>
+        <div class="transit-detail-row">${iconSvg('calendar', 14)}<span>Runs: ${esc(tr.days.length === 7 ? 'Daily' : tr.days.join(', '))}</span></div>
+        <div class="transit-class-grid">
+          ${tr.classAvailability
+            .map(
+              (c) => `
+            <div class="transit-class-pill" title="${esc(c.avail.detail)}">
+              <span class="transit-cls-name">${esc(c.cls)}</span>
+              <span class="badge ${c.avail.badgeClass}">${esc(c.avail.label)}</span>
+              <span class="temple-meta">${c.fare ? fmtInr(c.fare) : 'Check'}</span>
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+        <p class="temple-meta" style="margin:6px 0 0;">${esc(tr.note)}</p>
+        <div style="margin-top:10px;">
+          <a class="btn btn-sm btn-primary" href="${esc(IRCTC_BOOKING_URL)}" target="_blank" rel="noopener noreferrer">Check Live Availability on IRCTC ${iconSvg('externalLink', 13)}</a>
+        </div>
+      </article>
+    `
+    )
+    .join('');
+
+  els.trainsContent.innerHTML = `
+    <div class="panel">
+      <div class="panel-header">
+        <div>
+          <h2>${esc(res.station?.code || '')} — ${esc(res.station?.name || '')}</h2>
+          <div class="temple-meta">Nearest station to <strong>${esc(res.temple?.shortName)}</strong> (${res.station?.distanceKm ?? '?'} km)${res.station?.altCode ? ` · Alt: ${esc(res.station.altCode)}` : ''}</div>
+        </div>
+        <span class="badge badge-gold">Quota: ${esc(quotaInfo.shortLabel)}</span>
+      </div>
+      <div class="transit-detail-row" style="margin-bottom:0;">${iconSvg('mapPin', 15)}<span><strong>Last-Mile Transfer:</strong> ${esc(res.station?.transferNote || '')}</span></div>
+      ${res.usedFallback ? `<div class="alert-box alert-warn" style="margin-bottom:0;">No direct train listed from <strong>${esc(res.originCityLabel)}</strong>. Showing major trains into <strong>${esc(res.station?.code)}</strong> from primary connecting hubs—connect via rail hub on IRCTC.</div>` : ''}
+    </div>
+
+    <div class="transit-grid">${trainCardsHtml}</div>
+
+    <div class="alert-box alert-safe">
+      <strong>Availability Estimate Note:</strong> AVL / RAC / WL badges are estimated from PilgrimMate's crowd model for <strong>${esc(dateStr)}</strong>, days to travel, and <strong>${esc(quotaInfo.label)}</strong>. Always confirm exact live berths and fares directly on <a href="${esc(IRCTC_BOOKING_URL)}" target="_blank" rel="noopener noreferrer">irctc.co.in</a>.
+    </div>
+  `;
+}
+
+function renderBusesView() {
+  if (!els.busesContent) return;
+  const originId = els.busOriginSelect.value || els.plannerOriginSelect.value || 'hyderabad';
+  const templeId = els.busTempleSelect.value || activeThemeTempleId || 'ttd';
+  const dateStr = els.busDateInput.value || els.plannerStartDate.value || '2027-01-20';
+  const busType = els.busTypeSelect.value || 'all';
+  const res = getBusesForQuery({ originId, templeId, dateStr, busType });
+
+  const ghatHtml = res.ghatShuttle
+    ? `
+    <div class="panel ghat-shuttle-card">
+      <div class="panel-header">
+        <div style="display:flex; align-items:center; gap:8px;">
+          ${iconSvg('mountain', 20)}
+          <h2>Last-Mile Hill &amp; Ghat Shuttle</h2>
+        </div>
+        <span class="badge badge-gold">Hill Temple Transfer</span>
+      </div>
+      <div class="grid-2" style="gap:12px;">
+        <div>
+          <div class="transit-detail-row">${iconSvg('mapPin', 14)}<span><strong>Route:</strong> ${esc(res.ghatShuttle.route)}</span></div>
+          <div class="transit-detail-row">${iconSvg('bus', 14)}<span><strong>Operator:</strong> ${esc(res.ghatShuttle.operator)}</span></div>
+          <div class="transit-detail-row">${iconSvg('clock', 14)}<span><strong>Timing:</strong> ${esc(res.ghatShuttle.timing)}</span></div>
+        </div>
+        <div>
+          <div class="transit-detail-row">${iconSvg('ticket', 14)}<span><strong>Fare:</strong> ${esc(res.ghatShuttle.fare)}</span></div>
+          <div class="transit-detail-row">${iconSvg('heartPulse', 14)}<span><strong>Senior Tip:</strong> ${esc(res.ghatShuttle.seniorTip)}</span></div>
+        </div>
+      </div>
+    </div>
+  `
+    : '';
+
+  const busCardsHtml = res.buses.length
+    ? res.buses
+        .map(
+          (b) => `
+        <article class="transit-card">
+          <div class="transit-card-head">
+            <div>
+              <div class="transit-code-row">
+                <span class="badge ${b.isGovt ? 'badge-safe' : 'badge-gold'}">${esc(b.operatorCode)}</span>
+                <span class="badge badge-low">${esc(b.busType)}</span>
+              </div>
+              <h3>${esc(b.service)}</h3>
+              <div class="temple-meta">From ${esc(b.fromCityLabel)} · ${esc(b.operatorFullName)}</div>
+            </div>
+            <div class="transit-time-block">
+              <span class="badge ${b.avail.badgeClass}">${esc(b.avail.label)}</span>
+              <strong style="margin-top:4px;">${fmtInr(b.fareMin)}–${fmtInr(b.fareMax)}</strong>
+            </div>
+          </div>
+          <div class="transit-detail-row">${iconSvg('clock', 14)}<span><strong>${esc(b.departure)} → ${esc(b.arrival)}</strong> (${esc(b.duration)}) · ${esc(b.frequency)}</span></div>
+          <div class="transit-detail-row">${iconSvg('mapPin', 14)}<span><strong>Board:</strong> ${esc(b.boarding)}</span></div>
+          <div class="transit-detail-row">${iconSvg('mapPin', 14)}<span><strong>Drop:</strong> ${esc(b.dropping)}</span></div>
+          <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+            ${b.isGovt ? `<a class="btn btn-sm btn-primary" href="${esc(b.officialBookingUrl)}" target="_blank" rel="noopener noreferrer">Official ${esc(b.operatorCode)} ${iconSvg('externalLink', 13)}</a>` : ''}
+            <a class="btn btn-sm ${b.isGovt ? '' : 'btn-primary'}" href="${esc(b.redbusUrl)}" target="_blank" rel="noopener noreferrer">Check on RedBus ${iconSvg('externalLink', 13)}</a>
+          </div>
+        </article>
+      `
+        )
+        .join('')
+    : '<div class="panel"><div class="temple-meta">No buses match that exact bus type filter. Switch Bus Type to "All Bus Types" to see all Govt RTC and AC options.</div></div>';
+
+  els.busesContent.innerHTML = `
+    ${ghatHtml}
+    ${res.usedFallback ? `<div class="alert-box alert-warn">No direct bus listed from <strong>${esc(res.originCityLabel)}</strong>. Showing major Govt RTC &amp; AC Sleeper/Volvo services to <strong>${esc(res.temple?.shortName)}</strong> from main regional hubs.</div>` : ''}
+    <div class="transit-grid">${busCardsHtml}</div>
+    <div class="alert-box alert-safe">
+      <strong>Seat Estimate Note:</strong> Badges reflect expected crowd demand for <strong>${esc(dateStr)}</strong>. Verify exact boarding times and live seat maps on official state RTC sites or RedBus.
+    </div>
+  `;
 }
 
 function renderDirectory() {
@@ -814,8 +1134,31 @@ function renderSavedTrips() {
 
 // Event Wiring
 els.tabBtns.forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+els.toolBtns.forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
 els.langBtns.forEach((b) => b.addEventListener('click', () => applyLanguage(b.dataset.lang)));
 els.travelerBtn.addEventListener('click', () => switchTab('trips'));
+window.addEventListener('hashchange', () => switchTab(readTabFromHash(), { syncHash: false }));
+
+// Darshan, Trains & Buses filter listeners
+els.darshanTempleSelect.addEventListener('change', () => {
+  syncSiteTheme(els.darshanTempleSelect.value);
+  renderDarshanView();
+});
+els.darshanDateInput.addEventListener('change', renderDarshanView);
+
+[els.trainOriginSelect, els.trainTempleSelect, els.trainDateInput, els.trainQuotaSelect].forEach((ctrl) => {
+  ctrl.addEventListener('change', () => {
+    if (ctrl === els.trainTempleSelect) syncSiteTheme(els.trainTempleSelect.value);
+    renderTrainsView();
+  });
+});
+
+[els.busOriginSelect, els.busTempleSelect, els.busDateInput, els.busTypeSelect].forEach((ctrl) => {
+  ctrl.addEventListener('change', () => {
+    if (ctrl === els.busTempleSelect) syncSiteTheme(els.busTempleSelect.value);
+    renderBusesView();
+  });
+});
 
 document.querySelectorAll('.sample-prompt-chip').forEach((chip) => {
   chip.addEventListener('click', () => {
@@ -947,6 +1290,10 @@ els.saveProfileBtn.addEventListener('click', () => {
   });
   els.plannerOriginSelect.value = cityId;
   els.routeOriginSelect.value = cityId;
+  els.trainOriginSelect.value = cityId;
+  els.busOriginSelect.value = cityId;
+  renderTrainsView();
+  renderBusesView();
   renderSavedTrips();
   const prevText = els.saveProfileBtn.textContent.trim();
   setControlLabel(els.saveProfileBtn, 'Profile Saved');
@@ -1003,3 +1350,4 @@ renderReplannerButtons();
 runPlannerFromControls();
 runRagQuery();
 renderSavedTrips();
+switchTab(readTabFromHash(), { syncHash: true });
