@@ -5,11 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PilgrimMate Web — AI Pilgrimage Planner, Official Temple Directory & Scam Shield</title>
   <meta name="description" content="Plan Indian temple pilgrimages with smart darshan crowd forecasting, multi-temple route optimization, family budget allocation, verified temple rules Q&A, scam link detection, and Telugu/Hindi/English voice help." />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Telugu:wght@400;600&family=Playfair+Display:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles/main.css?v=1.2.0" />
+  <link rel="stylesheet" href="./styles/main.css?v=1.3.0" />
 </head>
 <body>
   <div id="templeBackdropLayer" class="temple-backdrop-layer" aria-hidden="true">
@@ -43,6 +45,10 @@
           </span>
           <span class="theme-toggle-label" id="themeToggleLabel">Evening</span>
         </button>
+        <button type="button" class="icon-pill-btn" id="privacyModalBtn" aria-label="Security & Privacy" title="Security & Privacy (DPDP)">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="pm-icon" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </button>
+        <button type="button" class="btn btn-sm" id="authModalBtn">Sign In</button>
         <button type="button" class="btn btn-sm" id="travelerBtn">Guest Mode</button>
       </div>
     </div>
@@ -545,6 +551,113 @@
     </div>
   </div>
 
-  <script type="module" src="./src/ui/app.js?v=1.2.0"></script>
+  <!-- 60-Second Inactivity Auto-Logout Warning Toast -->
+  <div class="session-toast hidden no-print" id="sessionWarningToast" role="alertdialog" aria-live="assertive" aria-label="Session timeout warning">
+    <div class="session-toast-text">
+      <strong>Session expiring soon</strong>
+      <span id="sessionWarningCountdown">Auto sign-out in 60s due to inactivity.</span>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button type="button" class="btn btn-sm btn-primary" id="staySignedInBtn">Stay Signed In</button>
+      <button type="button" class="btn btn-sm" id="toastSignOutBtn">Sign Out</button>
+    </div>
+  </div>
+
+  <!-- Supabase Auth Sign In / Sign Out Modal (Optional — Guest Mode always available) -->
+  <div class="modal-backdrop hidden no-print" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal-card modal-card-sm">
+      <div class="panel-header">
+        <h2 id="authModalTitle">Sign In to Sync Itineraries</h2>
+        <button type="button" class="btn btn-sm" id="closeAuthModalBtn" aria-label="Close Sign In Modal">
+          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="pm-icon" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          <span>Close</span>
+        </button>
+      </div>
+      <div id="authConfigNotice" class="alert-box alert-warn hidden">
+        Cloud sync requires <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> (see <code>.env.example</code>). PilgrimMate works fully offline in <strong>Guest Mode</strong> without signing in.
+      </div>
+      <div id="authSignedOutPanel">
+        <p class="temple-meta" style="margin-top:0;">Optional cloud backup protected by PostgreSQL Row-Level Security (RLS). Government IDs (Aadhaar, Passport, PAN) are never sent to any server.</p>
+        <button type="button" class="btn btn-primary" id="googleSignInBtn" style="width:100%; justify-content:center; margin-bottom:14px;">Continue with Google OAuth</button>
+        <div class="auth-divider"><span>or sign in with Email OTP</span></div>
+        <div class="field" style="margin-top:12px;">
+          <label for="authEmailInput">Email Address</label>
+          <input type="email" id="authEmailInput" autocomplete="email" placeholder="you@example.com" />
+        </div>
+        <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm" id="sendOtpBtn">Send OTP Code / Link</button>
+        </div>
+        <div class="field hidden" id="otpVerifyGroup" style="margin-top:12px;">
+          <label for="authOtpInput">Enter 6-Digit OTP Code</label>
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="authOtpInput" inputmode="numeric" maxlength="8" placeholder="123456" style="flex:1;" />
+            <button type="button" class="btn btn-sm btn-primary" id="verifyOtpBtn">Verify OTP</button>
+          </div>
+        </div>
+        <div style="margin-top:16px; border-top:1px solid var(--border); padding-top:12px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <span class="temple-meta">No account needed to plan.</span>
+          <button type="button" class="btn btn-sm" id="continueGuestBtn">Continue in Guest Mode</button>
+        </div>
+      </div>
+      <div id="authSignedInPanel" class="hidden">
+        <div class="alert-box alert-safe" id="authUserSummary">Signed in.</div>
+        <p class="temple-meta">Auto sign-out runs after 15 minutes of inactivity (with a 60-second warning toast).</p>
+        <button type="button" class="btn btn-primary" id="signOutBtn" style="width:100%; justify-content:center;">Sign Out</button>
+      </div>
+      <div id="authFeedbackBox" class="alert-box hidden" style="margin-top:12px;" role="status"></div>
+    </div>
+  </div>
+
+  <!-- Security & Privacy / DPDP Compliance Modal -->
+  <div class="modal-backdrop hidden no-print" id="privacyModal" role="dialog" aria-modal="true" aria-labelledby="privacyModalTitle">
+    <div class="modal-card">
+      <div class="panel-header">
+        <h2 id="privacyModalTitle">Security &amp; Privacy Controls (DPDP)</h2>
+        <button type="button" class="btn btn-sm" id="closePrivacyModalBtn" aria-label="Close Security & Privacy Modal">
+          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="pm-icon" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          <span>Close</span>
+        </button>
+      </div>
+
+      <div class="alert-box alert-safe" style="margin-top:0;">
+        <strong>Zero-Server Government ID Policy:</strong> Aadhaar, Passport, PAN, and OTP details are never sent to Supabase or any backend server. Our client-side guard blocks sensitive ID patterns before any cloud write, and SQL check constraints double-check cloud rows.
+      </div>
+
+      <div class="grid-2" style="gap:14px; margin:16px 0;">
+        <div class="security-stat-card">
+          <span class="temple-meta">Active Session</span>
+          <strong id="privacySessionStatus">Guest Mode (Local Browser Only)</strong>
+        </div>
+        <div class="security-stat-card">
+          <span class="temple-meta">Last Login / Activity</span>
+          <strong id="privacyLastLogin">Local session — no cloud login</strong>
+        </div>
+      </div>
+
+      <div style="margin:16px 0;">
+        <h3 style="font-family:var(--font-serif); margin:0 0 8px; font-size:1.05rem;">Recent Account Activity</h3>
+        <div id="privacyAuditList" class="audit-log-list"></div>
+      </div>
+
+      <div class="danger-zone-card">
+        <div>
+          <strong>Delete All My Data (DPDP Right to Erasure)</strong>
+          <div class="temple-meta">Permanently wipes saved cloud itineraries &amp; audit logs (when signed in) plus all local browser storage.</div>
+        </div>
+        <button type="button" class="btn btn-sm btn-danger" id="deleteAllDataBtn">Delete All My Data</button>
+      </div>
+
+      <div id="deleteConfirmBox" class="alert-box alert-risk hidden" style="margin-top:12px;">
+        <strong>Are you sure?</strong> This permanently removes all saved itineraries, profile settings, checklist ticks, and logs. This cannot be undone.
+        <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm btn-danger" id="confirmDeleteDataBtn">Yes, Permanently Delete Everything</button>
+          <button type="button" class="btn btn-sm" id="cancelDeleteDataBtn">Cancel</button>
+        </div>
+      </div>
+      <div id="privacyStatusMsg" class="alert-box hidden" style="margin-top:10px;" role="status"></div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/ui/app.js?v=1.3.0"></script>
 </body>
 </html>

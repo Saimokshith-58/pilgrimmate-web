@@ -1,13 +1,30 @@
-import { TEMPLES, TEMPLE_MAP, ORIGIN_CITIES } from '../data/temples.js?v=1.2.0';
-import { IRCTC_BOOKING_URL, TRAIN_QUOTAS, getTrainsForQuery } from '../data/trains.js?v=1.2.0';
-import { getBusesForQuery } from '../data/buses.js?v=1.2.0';
-import { recommendBestDates } from '../engines/crowd-predictor.js?v=1.2.0';
-import { parseNaturalPilgrimagePrompt, generateCompletePilgrimagePlan } from '../engines/ai-planner.js?v=1.2.0';
-import { optimizeTempleRoute } from '../engines/route-optimizer.js?v=1.2.0';
-import { queryTempleRulesRag } from '../engines/rules-rag.js?v=1.2.0';
-import { verifyBookingLink } from '../engines/scam-shield.js?v=1.2.0';
-import { DISRUPTION_SCENARIOS, replanTripOnDisruption } from '../engines/dynamic-replanner.js?v=1.2.0';
-import { I18N_STRINGS, buildSpokenItinerarySummary, buildSpokenAnswer } from '../engines/voice-i18n.js?v=1.2.0';
+import { TEMPLES, TEMPLE_MAP, ORIGIN_CITIES } from '../data/temples.js?v=1.3.0';
+import { IRCTC_BOOKING_URL, TRAIN_QUOTAS, getTrainsForQuery } from '../data/trains.js?v=1.3.0';
+import { getBusesForQuery } from '../data/buses.js?v=1.3.0';
+import { recommendBestDates } from '../engines/crowd-predictor.js?v=1.3.0';
+import { parseNaturalPilgrimagePrompt, generateCompletePilgrimagePlan } from '../engines/ai-planner.js?v=1.3.0';
+import { optimizeTempleRoute } from '../engines/route-optimizer.js?v=1.3.0';
+import { queryTempleRulesRag } from '../engines/rules-rag.js?v=1.3.0';
+import { verifyBookingLink } from '../engines/scam-shield.js?v=1.3.0';
+import { DISRUPTION_SCENARIOS, replanTripOnDisruption } from '../engines/dynamic-replanner.js?v=1.3.0';
+import { I18N_STRINGS, buildSpokenItinerarySummary, buildSpokenAnswer } from '../engines/voice-i18n.js?v=1.3.0';
+import { sanitizeText, sanitizeUrl, createThrottle, createDebounce } from '../security/guards.js?v=1.3.0';
+import { createInactivityTimer } from '../security/session-timer.js?v=1.3.0';
+import {
+  isSupabaseConfigured,
+  getCurrentSession,
+  getSupabaseClient,
+  signInWithGoogle,
+  signInWithEmailOtp,
+  verifyEmailOtp,
+  signOutSession,
+  fetchCloudItineraries,
+  upsertCloudItinerary,
+  deleteCloudItinerary,
+  fetchSecurityAuditLogs,
+  logSecurityEvent,
+  deleteAllCloudUserData
+} from '../security/supabase-client.js?v=1.3.0';
 import {
   loadAppState,
   saveAppState,
@@ -15,20 +32,23 @@ import {
   deleteTripRecord,
   updateProfileInfo,
   setManualBookingStatus,
+  appendLocalAuditLog,
+  clearAllLocalData,
   exportStateBackupJson,
   importStateBackupJson
-} from '../storage/trip-store.js?v=1.2.0';
-import { renderCrowdForecastSvg, renderRouteMapSvg } from './charts.js?v=1.2.0';
-import { applyTempleTheme, applyColorScheme } from './theme-engine.js?v=1.2.0';
-import { mountTemple3DMap } from './temple-3d-map.js?v=1.2.0';
-import { iconSvg } from './icons.js?v=1.2.0';
+} from '../storage/trip-store.js?v=1.3.0';
+import { renderCrowdForecastSvg, renderRouteMapSvg } from './charts.js?v=1.3.0';
+import { applyTempleTheme, applyColorScheme } from './theme-engine.js?v=1.3.0';
+import { mountTemple3DMap } from './temple-3d-map.js?v=1.3.0';
+import { iconSvg } from './icons.js?v=1.3.0';
 
 function esc(val) {
   return String(val ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 function fmtInr(amount) {
@@ -56,6 +76,14 @@ let currentColorScheme = appState.profile.colorScheme === 'dark' ? 'dark' : 'lig
 let activeThemeTempleId = 'ttd';
 let activePlanner3d = null;
 let activeModal3d = null;
+let currentSession = null;
+let cloudTrips = [];
+
+// Client-side rate limiting / debouncing for planner & transit actions
+const plannerThrottle = createThrottle(600);
+const transitThrottle = createThrottle(200);
+const dirBurstDebounce = createDebounce(() => renderDirectory(), 150);
+let dirLastRunAt = 0;
 
 function syncColorSchemeUI(scheme) {
   currentColorScheme = applyColorScheme(scheme);
@@ -847,7 +875,7 @@ function renderBusesView() {
 }
 
 function renderDirectory() {
-  const q = els.dirSearchInput.value.trim().toLowerCase();
+  const q = sanitizeText(els.dirSearchInput.value, 120).toLowerCase();
   const circuit = els.dirCircuitFilter.value;
   const extOnly = els.dirExtensionOnly.value === 'extension';
 
@@ -886,7 +914,7 @@ function renderDirectory() {
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
         <button type="button" class="btn btn-sm btn-primary dir-add-btn" data-id="${esc(t.id)}">Add to Planner</button>
         <button type="button" class="btn btn-sm dir-inspect-btn" data-id="${esc(t.id)}">3D View &amp; Rules</button>
-        <a class="btn btn-sm" href="${esc(t.bookingPortalUrl)}" target="_blank" rel="noopener noreferrer">Official Site ${iconSvg('externalLink', 13)}</a>
+        <a class="btn btn-sm" href="${esc(sanitizeUrl(t.bookingPortalUrl, { allowRelative: false }))}" target="_blank" rel="noopener noreferrer">Official Site ${iconSvg('externalLink', 13)}</a>
       </div>
     </article>
   `
@@ -922,7 +950,7 @@ function openTempleModal(templeId) {
     <p><strong>Medical Aid:</strong> ${esc(t.accessibility.medicalFacilities)}</p>
     <div id="modal3dMount" style="margin-top:14px;"></div>
     <div style="margin-top:14px;">
-      <a class="btn btn-primary btn-sm" href="${esc(t.bookingPortalUrl)}" target="_blank" rel="noopener noreferrer">Open Official Booking Portal ${iconSvg('externalLink', 13)}</a>
+      <a class="btn btn-primary btn-sm" href="${esc(sanitizeUrl(t.bookingPortalUrl, { allowRelative: false }))}" target="_blank" rel="noopener noreferrer">Open Official Booking Portal ${iconSvg('externalLink', 13)}</a>
     </div>
   `;
   els.templeDetailModal.classList.remove('hidden');
@@ -1007,32 +1035,35 @@ function renderReplannerButtons() {
 }
 
 function runRagQuery() {
-  const q = els.ragQuestionInput.value.trim();
+  const q = sanitizeText(els.ragQuestionInput.value, 400);
   const preferredId = els.ragTempleSelect.value;
   lastRagResult = queryTempleRulesRag(q || 'Tirupati dress code and mobile phone rules', preferredId);
   els.ragSpeakAnswerBtn.classList.remove('hidden');
 
+  const safeSrc = sanitizeUrl(lastRagResult.passages[0]?.source || '#', { allowRelative: false });
   els.ragAnswerBox.innerHTML = `
     <div class="alert-box alert-safe">
       <strong>Grounded Answer (${esc(lastRagResult.templeName)}):</strong>
       <div style="margin-top:6px; white-space:pre-line;">${esc(lastRagResult.answer)}</div>
       <div class="temple-meta" style="margin-top:8px;">
-        Verified Source: <a href="${esc(lastRagResult.passages[0]?.source || '#')}" target="_blank" rel="noopener noreferrer">${esc(lastRagResult.passages[0]?.source || '')}</a>
+        Verified Source: <a href="${esc(safeSrc)}" target="_blank" rel="noopener noreferrer">${esc(safeSrc === '#' ? '' : safeSrc)}</a>
       </div>
     </div>
   `;
 }
 
 function runScamVerify() {
-  const res = verifyBookingLink(els.scamUrlInput.value);
+  const rawInput = sanitizeText(els.scamUrlInput.value, 320);
+  const res = verifyBookingLink(rawInput);
   const cls = res.status === 'verified' && res.riskLevel === 'Verified Official' ? 'alert-safe' : res.status === 'high_risk' || res.status === 'invalid' ? 'alert-risk' : 'alert-warn';
+  const safeRedirect = res.officialRedirectUrl ? sanitizeUrl(res.officialRedirectUrl, { allowRelative: false }) : '';
   els.scamResultBox.innerHTML = `
     <div class="alert-box ${cls}">
       <strong>${esc(res.riskLevel)}: ${esc(res.headline)}</strong>
       <ul style="margin:6px 0 0; padding-left:18px;">
         ${res.reasons.map((r) => `<li>${esc(r)}</li>`).join('')}
       </ul>
-      ${res.officialRedirectUrl ? `<div style="margin-top:12px;"><a class="btn btn-sm btn-primary" href="${esc(res.officialRedirectUrl)}" target="_blank" rel="noopener noreferrer">Go to Verified ${esc(res.matchedTemple)} Portal ${iconSvg('externalLink', 13)}</a></div>` : ''}
+      ${safeRedirect && safeRedirect !== '#' ? `<div style="margin-top:12px;"><a class="btn btn-sm btn-primary" href="${esc(safeRedirect)}" target="_blank" rel="noopener noreferrer">Go to Verified ${esc(res.matchedTemple)} Portal ${iconSvg('externalLink', 13)}</a></div>` : ''}
     </div>
   `;
 }
@@ -1055,7 +1086,7 @@ function renderBookingTracker() {
               <td><strong>${esc(item.templeName)}</strong></td>
               <td>${esc(item.passName)}<br><span class="temple-meta">${item.advanceWindowDays ? `Opens ~${item.advanceWindowDays} days ahead` : 'Walk-in / Daily Counter'}</span></td>
               <td>${esc(item.idRequired)}</td>
-              <td><a href="${esc(item.bookingPortalUrl)}" target="_blank" rel="noopener noreferrer">${esc(item.officialDomain)} ${iconSvg('externalLink', 13)}</a></td>
+              <td><a href="${esc(sanitizeUrl(item.bookingPortalUrl, { allowRelative: false }))}" target="_blank" rel="noopener noreferrer">${esc(item.officialDomain)} ${iconSvg('externalLink', 13)}</a></td>
               <td>
                 <select class="booking-status-select" data-temple="${esc(item.templeId)}">
                   ${['Not Started', 'Prepared', 'Booked', 'Confirmed'].map((s) => `<option value="${s}" ${curStatus === s ? 'selected' : ''}>${s}</option>`).join('')}
@@ -1076,28 +1107,187 @@ function renderBookingTracker() {
   });
 }
 
+function showToastNotice(targetEl, msg, variant = 'alert-safe') {
+  if (!targetEl) return;
+  targetEl.className = `alert-box ${variant}`;
+  targetEl.textContent = sanitizeText(msg, 320);
+  targetEl.classList.remove('hidden');
+}
+
+function recordAudit(eventType, metadata = {}) {
+  appState = appendLocalAuditLog(appState, eventType, metadata);
+  if (currentSession?.user?.id) {
+    logSecurityEvent(eventType, metadata).catch(() => {});
+  }
+}
+
+// 15-minute inactivity auto-logout controller (active ONLY while signed in)
+const sessionWarningToast = document.getElementById('sessionWarningToast');
+const sessionWarningCountdown = document.getElementById('sessionWarningCountdown');
+const inactivityTimer = createInactivityTimer({
+  onWarning(secs) {
+    if (sessionWarningCountdown) sessionWarningCountdown.textContent = `Auto sign-out in ${secs}s due to inactivity.`;
+    sessionWarningToast?.classList.remove('hidden');
+  },
+  onWarningTick(secs) {
+    if (sessionWarningCountdown) sessionWarningCountdown.textContent = `Auto sign-out in ${secs}s due to inactivity.`;
+  },
+  onClearWarning() {
+    sessionWarningToast?.classList.add('hidden');
+  },
+  async onTimeout() {
+    await handleSignOut('session_timeout_logout');
+    showToastNotice(document.getElementById('authFeedbackBox'), 'Signed out automatically after 15 minutes of inactivity.', 'alert-warn');
+  }
+});
+
+function syncAuthUI() {
+  const authBtn = document.getElementById('authModalBtn');
+  const signedOutPanel = document.getElementById('authSignedOutPanel');
+  const signedInPanel = document.getElementById('authSignedInPanel');
+  const configNotice = document.getElementById('authConfigNotice');
+  const userSummary = document.getElementById('authUserSummary');
+  const privacyStatus = document.getElementById('privacySessionStatus');
+  const privacyLastLogin = document.getElementById('privacyLastLogin');
+  const configured = isSupabaseConfigured();
+
+  configNotice?.classList.toggle('hidden', configured);
+
+  if (currentSession?.user) {
+    const email = sanitizeText(currentSession.user.email || 'Signed-in User', 120);
+    if (authBtn) authBtn.textContent = 'Account';
+    signedOutPanel?.classList.add('hidden');
+    signedInPanel?.classList.remove('hidden');
+    if (userSummary) userSummary.textContent = `Signed in as ${email}. Cloud itineraries are protected by PostgreSQL RLS.`;
+    if (privacyStatus) privacyStatus.textContent = `Signed in (${email})`;
+    const loginTime = currentSession.user.last_sign_in_at || appState.profile.lastLoginAt;
+    if (privacyLastLogin) privacyLastLogin.textContent = loginTime ? new Date(loginTime).toLocaleString('en-IN') : 'Active session';
+    inactivityTimer.start();
+  } else {
+    if (authBtn) authBtn.textContent = 'Sign In';
+    signedOutPanel?.classList.remove('hidden');
+    signedInPanel?.classList.add('hidden');
+    if (privacyStatus) privacyStatus.textContent = 'Guest Mode (Local Browser Only)';
+    if (privacyLastLogin) {
+      privacyLastLogin.textContent = appState.profile.lastLoginAt
+        ? `Last local save: ${new Date(appState.profile.lastLoginAt).toLocaleString('en-IN')}`
+        : 'Local session — no cloud login';
+    }
+    inactivityTimer.stop();
+  }
+}
+
+async function refreshCloudTrips() {
+  if (!currentSession?.user) {
+    cloudTrips = [];
+    renderSavedTrips();
+    return;
+  }
+  try {
+    cloudTrips = await fetchCloudItineraries();
+    renderSavedTrips();
+  } catch {
+    cloudTrips = [];
+  }
+}
+
+async function handleSignOut(reason = 'user_sign_out') {
+  recordAudit(reason, {});
+  try {
+    await signOutSession();
+  } catch {
+    // ignore sign-out transport errors
+  }
+  currentSession = null;
+  cloudTrips = [];
+  inactivityTimer.stop();
+  syncAuthUI();
+  renderSavedTrips();
+}
+
+async function renderAuditLogsList() {
+  const listEl = document.getElementById('privacyAuditList');
+  if (!listEl) return;
+  let rows = appState.localAuditLogs || [];
+  if (currentSession?.user) {
+    try {
+      const cloudLogs = await fetchSecurityAuditLogs(15);
+      if (cloudLogs.length) rows = cloudLogs;
+    } catch {
+      // fall back to local audit entries
+    }
+  }
+  listEl.innerHTML = '';
+  if (!rows.length) {
+    const empty = document.createElement('div');
+    empty.className = 'temple-meta';
+    empty.textContent = 'No recent activity logged yet.';
+    listEl.appendChild(empty);
+    return;
+  }
+  rows.forEach((row) => {
+    const item = document.createElement('div');
+    item.className = 'audit-log-row';
+    const label = document.createElement('strong');
+    label.textContent = sanitizeText(String(row.event_type || 'event').replace(/_/g, ' '), 80);
+    const ts = document.createElement('span');
+    ts.className = 'temple-meta';
+    ts.textContent = row.created_at ? new Date(row.created_at).toLocaleString('en-IN') : '';
+    item.appendChild(label);
+    item.appendChild(ts);
+    listEl.appendChild(item);
+  });
+}
+
 function renderSavedTrips() {
   const prof = appState.profile;
   els.profileNameInput.value = prof.name || '';
   els.profileCitySelect.value = prof.homeCityId || 'hyderabad';
   els.travelerBtn.textContent = prof.name ? `Traveler: ${prof.name}` : 'Guest Mode';
 
-  if (!appState.savedTrips.length) {
-    els.savedTripsList.innerHTML = '<div class="temple-meta">No trips saved yet. Click "Save Trip Locally" on the AI Yatra Planner tab to keep an itinerary here.</div>';
+  const localItems = appState.savedTrips.map((tr) => ({ ...tr, source: 'local' }));
+  const cloudItems = cloudTrips
+    .filter((c) => !localItems.some((l) => l.title === c.title))
+    .map((c) => ({
+      id: c.id,
+      cloudId: c.id,
+      source: 'cloud',
+      title: c.title,
+      totalInr: c.travel_dates?.totalInr || 0,
+      totalDistanceKm: c.travel_dates?.totalDistanceKm || 0,
+      templeIds: Array.isArray(c.temples_json) ? c.temples_json : [],
+      input: {
+        originId: c.travel_dates?.originId || 'hyderabad',
+        startDate: c.travel_dates?.startDate || '2027-01-20',
+        days: c.travel_dates?.days || 3,
+        adults: 2,
+        seniors: 0,
+        children: 0,
+        totalPilgrims: c.travel_dates?.totalPilgrims || 2,
+        budgetInr: c.travel_dates?.totalInr || 25000,
+        preferredSlot: 'morning',
+        wheelchairNeeded: false
+      }
+    }));
+  const allTrips = [...localItems, ...cloudItems];
+
+  if (!allTrips.length) {
+    els.savedTripsList.innerHTML = '<div class="temple-meta">No trips saved yet. Click "Save Trip Locally" on the Trip Planner tab to keep an itinerary here.</div>';
     return;
   }
 
-  els.savedTripsList.innerHTML = appState.savedTrips
+  els.savedTripsList.innerHTML = allTrips
     .map(
       (tr) => `
     <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid var(--border); flex-wrap:wrap;">
       <div>
         <strong>${esc(tr.title)}</strong>
+        <span class="badge ${tr.source === 'cloud' ? 'badge-safe' : 'badge-low'}" style="margin-left:6px;">${tr.source === 'cloud' ? 'Cloud RLS' : 'Local'}</span>
         <div class="temple-meta">Est. ${fmtInr(tr.totalInr)} · ${tr.totalDistanceKm} km · ${tr.input.totalPilgrims} pilgrims · Start ${esc(tr.input.startDate)}</div>
       </div>
       <div style="display:flex; gap:8px;">
-        <button type="button" class="btn btn-sm btn-primary load-trip-btn" data-id="${esc(tr.id)}">Load Plan</button>
-        <button type="button" class="btn btn-sm delete-trip-btn" data-id="${esc(tr.id)}">Delete</button>
+        <button type="button" class="btn btn-sm btn-primary load-trip-btn" data-id="${esc(tr.id)}" data-src="${esc(tr.source)}">Load Plan</button>
+        <button type="button" class="btn btn-sm delete-trip-btn" data-id="${esc(tr.id)}" data-src="${esc(tr.source)}">Delete</button>
       </div>
     </div>
   `
@@ -1106,9 +1296,9 @@ function renderSavedTrips() {
 
   els.savedTripsList.querySelectorAll('.load-trip-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const rec = appState.savedTrips.find((x) => x.id === btn.dataset.id);
+      const rec = allTrips.find((x) => x.id === btn.dataset.id && x.source === btn.dataset.src);
       if (!rec) return;
-      selectedPlannerTempleIds = [...rec.templeIds];
+      selectedPlannerTempleIds = rec.templeIds.length ? [...rec.templeIds] : ['ttd'];
       els.plannerOriginSelect.value = rec.input.originId;
       els.plannerStartDate.value = rec.input.startDate;
       els.plannerDays.value = rec.input.days;
@@ -1125,8 +1315,18 @@ function renderSavedTrips() {
   });
 
   els.savedTripsList.querySelectorAll('.delete-trip-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      appState = deleteTripRecord(appState, btn.dataset.id);
+    btn.addEventListener('click', async () => {
+      if (btn.dataset.src === 'cloud') {
+        try {
+          await deleteCloudItinerary(btn.dataset.id);
+          cloudTrips = cloudTrips.filter((c) => c.id !== btn.dataset.id);
+        } catch {
+          // ignore if unauthorized / offline
+        }
+      } else {
+        appState = deleteTripRecord(appState, btn.dataset.id);
+      }
+      recordAudit('itinerary_deleted', { source: btn.dataset.src });
       renderSavedTrips();
     });
   });
@@ -1139,47 +1339,160 @@ els.langBtns.forEach((b) => b.addEventListener('click', () => applyLanguage(b.da
 els.travelerBtn.addEventListener('click', () => switchTab('trips'));
 window.addEventListener('hashchange', () => switchTab(readTabFromHash(), { syncHash: false }));
 
-// Darshan, Trains & Buses filter listeners
-els.darshanTempleSelect.addEventListener('change', () => {
-  syncSiteTheme(els.darshanTempleSelect.value);
-  renderDarshanView();
+// Auth & Privacy Modal Controls
+const authModal = document.getElementById('authModal');
+const privacyModal = document.getElementById('privacyModal');
+const authFeedbackBox = document.getElementById('authFeedbackBox');
+const privacyStatusMsg = document.getElementById('privacyStatusMsg');
+const deleteConfirmBox = document.getElementById('deleteConfirmBox');
+
+document.getElementById('authModalBtn')?.addEventListener('click', () => {
+  authFeedbackBox?.classList.add('hidden');
+  syncAuthUI();
+  authModal?.classList.remove('hidden');
 });
-els.darshanDateInput.addEventListener('change', renderDarshanView);
+document.getElementById('closeAuthModalBtn')?.addEventListener('click', () => authModal?.classList.add('hidden'));
+document.getElementById('continueGuestBtn')?.addEventListener('click', () => authModal?.classList.add('hidden'));
+authModal?.addEventListener('click', (e) => {
+  if (e.target === authModal) authModal.classList.add('hidden');
+});
+
+document.getElementById('googleSignInBtn')?.addEventListener('click', async () => {
+  try {
+    await signInWithGoogle();
+  } catch (err) {
+    showToastNotice(authFeedbackBox, err.message || 'Google Sign-In unavailable.', 'alert-warn');
+  }
+});
+
+document.getElementById('sendOtpBtn')?.addEventListener('click', async () => {
+  const email = sanitizeText(document.getElementById('authEmailInput')?.value || '', 160);
+  try {
+    await signInWithEmailOtp(email);
+    document.getElementById('otpVerifyGroup')?.classList.remove('hidden');
+    showToastNotice(authFeedbackBox, 'OTP code / magic link sent to your email.', 'alert-safe');
+  } catch (err) {
+    showToastNotice(authFeedbackBox, err.message || 'Could not send OTP.', 'alert-warn');
+  }
+});
+
+document.getElementById('verifyOtpBtn')?.addEventListener('click', async () => {
+  const email = sanitizeText(document.getElementById('authEmailInput')?.value || '', 160);
+  const token = sanitizeText(document.getElementById('authOtpInput')?.value || '', 12);
+  try {
+    const { data, error } = await verifyEmailOtp(email, token);
+    if (error) throw error;
+    currentSession = data?.session || (await getCurrentSession());
+    appState = updateProfileInfo(appState, { lastLoginAt: new Date().toISOString() });
+    recordAudit('otp_sign_in', { provider: 'email_otp' });
+    syncAuthUI();
+    await refreshCloudTrips();
+    showToastNotice(authFeedbackBox, 'Signed in securely. Cloud sync enabled.', 'alert-safe');
+  } catch (err) {
+    showToastNotice(authFeedbackBox, err.message || 'Invalid OTP code.', 'alert-risk');
+  }
+});
+
+document.getElementById('signOutBtn')?.addEventListener('click', () => handleSignOut('user_sign_out'));
+document.getElementById('staySignedInBtn')?.addEventListener('click', () => inactivityTimer.reset());
+document.getElementById('toastSignOutBtn')?.addEventListener('click', () => handleSignOut('user_sign_out'));
+
+document.getElementById('privacyModalBtn')?.addEventListener('click', async () => {
+  deleteConfirmBox?.classList.add('hidden');
+  privacyStatusMsg?.classList.add('hidden');
+  syncAuthUI();
+  await renderAuditLogsList();
+  privacyModal?.classList.remove('hidden');
+});
+document.getElementById('closePrivacyModalBtn')?.addEventListener('click', () => privacyModal?.classList.add('hidden'));
+privacyModal?.addEventListener('click', (e) => {
+  if (e.target === privacyModal) privacyModal.classList.add('hidden');
+});
+
+document.getElementById('deleteAllDataBtn')?.addEventListener('click', () => {
+  deleteConfirmBox?.classList.remove('hidden');
+});
+document.getElementById('cancelDeleteDataBtn')?.addEventListener('click', () => {
+  deleteConfirmBox?.classList.add('hidden');
+});
+document.getElementById('confirmDeleteDataBtn')?.addEventListener('click', async () => {
+  try {
+    if (currentSession?.user) {
+      await deleteAllCloudUserData();
+      await signOutSession().catch(() => {});
+    }
+    currentSession = null;
+    cloudTrips = [];
+    appState = clearAllLocalData();
+    inactivityTimer.stop();
+    syncAuthUI();
+    renderSavedTrips();
+    await renderAuditLogsList();
+    deleteConfirmBox?.classList.add('hidden');
+    showToastNotice(privacyStatusMsg, 'All cloud itineraries, audit logs, and local browser data have been permanently deleted.', 'alert-safe');
+  } catch (err) {
+    showToastNotice(privacyStatusMsg, err.message || 'Data deletion encountered an error.', 'alert-risk');
+  }
+});
+
+// Darshan, Trains & Buses filter listeners (client-side throttled against spam)
+els.darshanTempleSelect.addEventListener('change', () => {
+  transitThrottle.run(() => {
+    syncSiteTheme(els.darshanTempleSelect.value);
+    renderDarshanView();
+  });
+});
+els.darshanDateInput.addEventListener('change', () => transitThrottle.run(renderDarshanView));
 
 [els.trainOriginSelect, els.trainTempleSelect, els.trainDateInput, els.trainQuotaSelect].forEach((ctrl) => {
   ctrl.addEventListener('change', () => {
-    if (ctrl === els.trainTempleSelect) syncSiteTheme(els.trainTempleSelect.value);
-    renderTrainsView();
+    transitThrottle.run(() => {
+      if (ctrl === els.trainTempleSelect) syncSiteTheme(els.trainTempleSelect.value);
+      renderTrainsView();
+    });
   });
 });
 
 [els.busOriginSelect, els.busTempleSelect, els.busDateInput, els.busTypeSelect].forEach((ctrl) => {
   ctrl.addEventListener('change', () => {
-    if (ctrl === els.busTempleSelect) syncSiteTheme(els.busTempleSelect.value);
-    renderBusesView();
+    transitThrottle.run(() => {
+      if (ctrl === els.busTempleSelect) syncSiteTheme(els.busTempleSelect.value);
+      renderBusesView();
+    });
   });
 });
 
 document.querySelectorAll('.sample-prompt-chip').forEach((chip) => {
   chip.addEventListener('click', () => {
-    els.nlPromptInput.value = chip.dataset.prompt;
+    els.nlPromptInput.value = sanitizeText(chip.dataset.prompt, 500);
     els.nlPlanBtn.click();
   });
 });
 
 els.nlPlanBtn.addEventListener('click', () => {
-  const parsed = parseNaturalPilgrimagePrompt(els.nlPromptInput.value);
-  selectedPlannerTempleIds = parsed.templeIds;
-  els.plannerOriginSelect.value = parsed.originId;
-  els.plannerDays.value = parsed.days;
-  els.plannerAdults.value = parsed.adults;
-  els.plannerSeniors.value = parsed.seniors;
-  els.plannerChildren.value = parsed.children;
-  els.plannerBudget.value = parsed.budgetInr;
-  els.plannerSlot.value = parsed.preferredSlot;
-  els.plannerWheelchair.value = parsed.wheelchairNeeded ? 'yes' : 'no';
-  renderTemplePills();
-  runPlannerFromControls();
+  const exec = plannerThrottle.run(() => {
+    const cleanPrompt = sanitizeText(els.nlPromptInput.value, 500);
+    els.nlPromptInput.value = cleanPrompt;
+    const parsed = parseNaturalPilgrimagePrompt(cleanPrompt);
+    selectedPlannerTempleIds = parsed.templeIds;
+    els.plannerOriginSelect.value = parsed.originId;
+    els.plannerDays.value = parsed.days;
+    els.plannerAdults.value = parsed.adults;
+    els.plannerSeniors.value = parsed.seniors;
+    els.plannerChildren.value = parsed.children;
+    els.plannerBudget.value = parsed.budgetInr;
+    els.plannerSlot.value = parsed.preferredSlot;
+    els.plannerWheelchair.value = parsed.wheelchairNeeded ? 'yes' : 'no';
+    renderTemplePills();
+    runPlannerFromControls();
+  });
+  if (exec.throttled) {
+    const tip = document.getElementById('printStatusTip');
+    if (tip) {
+      tip.textContent = 'Please wait a moment before submitting again.';
+      tip.classList.remove('hidden');
+    }
+  }
 });
 
 els.templeSelectionPills.addEventListener('click', (e) => {
@@ -1212,8 +1525,8 @@ els.routeTemplePills.addEventListener('click', (e) => {
   renderTemplePills();
 });
 
-els.generatePlanBtn.addEventListener('click', runPlannerFromControls);
-els.optimizeRouteBtn.addEventListener('click', runRouteOptimizer);
+els.generatePlanBtn.addEventListener('click', () => plannerThrottle.run(runPlannerFromControls));
+els.optimizeRouteBtn.addEventListener('click', () => transitThrottle.run(runRouteOptimizer));
 els.printItineraryBtn.addEventListener('click', () => {
   const tip = document.getElementById('printStatusTip');
   if (tip) {
@@ -1224,9 +1537,31 @@ els.printItineraryBtn.addEventListener('click', () => {
 });
 els.readItineraryBtn.addEventListener('click', () => speakText(buildSpokenItinerarySummary(currentPlan, currentLang)));
 
-els.saveTripBtn.addEventListener('click', () => {
+els.saveTripBtn.addEventListener('click', async () => {
   if (!currentPlan) return;
   appState = saveTripRecord(appState, currentPlan);
+  const newest = appState.savedTrips[0];
+  recordAudit('itinerary_saved', { title: newest?.title || 'Trip', storage: currentSession?.user ? 'cloud_and_local' : 'local' });
+
+  const tip = document.getElementById('printStatusTip');
+  if (currentSession?.user && newest) {
+    try {
+      await upsertCloudItinerary(newest);
+      await refreshCloudTrips();
+      if (tip) {
+        tip.textContent = 'Saved locally and synced securely to your Supabase account.';
+        tip.classList.remove('hidden');
+      }
+    } catch (err) {
+      if (tip) {
+        tip.textContent = err?.code === 'SENSITIVE_ID_BLOCKED'
+          ? err.message
+          : 'Saved locally (cloud sync skipped — offline or unavailable).';
+        tip.classList.remove('hidden');
+      }
+    }
+  }
+
   renderSavedTrips();
   const prev = I18N_STRINGS[currentLang].saveTripBtn;
   setControlLabel(els.saveTripBtn, 'Trip Saved');
@@ -1243,7 +1578,16 @@ els.themeModeToggleBtn?.addEventListener('click', () => {
   renderPlanner3dView(activeThemeTempleId);
 });
 
-els.dirSearchInput.addEventListener('input', renderDirectory);
+// Leading-edge render + trailing debounce so fast typing stays smooth without delaying single-change checks
+els.dirSearchInput.addEventListener('input', () => {
+  const now = Date.now();
+  if (now - dirLastRunAt >= 120) {
+    dirLastRunAt = now;
+    renderDirectory();
+  } else {
+    dirBurstDebounce();
+  }
+});
 els.dirCircuitFilter.addEventListener('change', renderDirectory);
 els.dirExtensionOnly.addEventListener('change', renderDirectory);
 
@@ -1253,7 +1597,7 @@ els.ragQuestionInput.addEventListener('keydown', (e) => {
 });
 document.querySelectorAll('.rag-sample-chip').forEach((c) => {
   c.addEventListener('click', () => {
-    els.ragQuestionInput.value = c.dataset.q;
+    els.ragQuestionInput.value = sanitizeText(c.dataset.q, 320);
     runRagQuery();
   });
 });
@@ -1275,19 +1619,21 @@ els.voiceDockStopBtn.addEventListener('click', () => {
 els.verifyLinkBtn.addEventListener('click', runScamVerify);
 document.querySelectorAll('.scam-sample-chip').forEach((c) => {
   c.addEventListener('click', () => {
-    els.scamUrlInput.value = c.dataset.url;
+    els.scamUrlInput.value = sanitizeText(c.dataset.url, 320);
     runScamVerify();
   });
 });
 
 els.saveProfileBtn.addEventListener('click', () => {
-  const cleanName = els.profileNameInput.value.trim();
+  const cleanName = sanitizeText(els.profileNameInput.value, 80);
   const cityId = els.profileCitySelect.value;
   appState = updateProfileInfo(appState, {
     mode: cleanName ? 'profile' : 'guest',
     name: cleanName,
-    homeCityId: cityId
+    homeCityId: cityId,
+    lastLoginAt: new Date().toISOString()
   });
+  recordAudit('profile_updated', { homeCityId: cityId });
   els.plannerOriginSelect.value = cityId;
   els.routeOriginSelect.value = cityId;
   els.trainOriginSelect.value = cityId;
@@ -1323,9 +1669,10 @@ els.importDataInput.addEventListener('change', async () => {
   if (!file) return;
   try {
     appState = importStateBackupJson(await file.text());
+    recordAudit('backup_imported', { tripsCount: appState.savedTrips.length });
     renderSavedTrips();
   } catch (err) {
-    alert(err.message || 'Invalid backup file.');
+    showToastNotice(document.getElementById('profileSaveStatus'), err.message || 'Invalid backup file.', 'alert-risk');
   }
 });
 
@@ -1340,6 +1687,33 @@ els.templeDetailModal.addEventListener('click', (e) => {
   }
 });
 
+async function initOptionalSupabase() {
+  if (!isSupabaseConfigured()) {
+    syncAuthUI();
+    return;
+  }
+  try {
+    const client = await getSupabaseClient();
+    currentSession = await getCurrentSession({ client });
+    syncAuthUI();
+    if (currentSession?.user) {
+      await refreshCloudTrips();
+    }
+    client?.auth?.onAuthStateChange((_event, session) => {
+      currentSession = session || null;
+      syncAuthUI();
+      if (currentSession?.user) {
+        refreshCloudTrips();
+      } else {
+        cloudTrips = [];
+        renderSavedTrips();
+      }
+    });
+  } catch {
+    syncAuthUI();
+  }
+}
+
 // Boot Application
 syncColorSchemeUI(currentColorScheme);
 populateOriginSelects();
@@ -1351,3 +1725,4 @@ runPlannerFromControls();
 runRagQuery();
 renderSavedTrips();
 switchTab(readTabFromHash(), { syncHash: true });
+initOptionalSupabase();

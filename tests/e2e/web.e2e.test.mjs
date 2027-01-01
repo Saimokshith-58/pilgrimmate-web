@@ -291,6 +291,26 @@ async function runE2E() {
     await page.click('#themeModeToggleBtn');
     assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'light');
 
+    // 8. Verify Auth Modal (Guest Mode) & DPDP Privacy Modal + Delete All My Data flow
+    await page.setViewportSize({ width: 1366, height: 860 });
+    await page.click('#authModalBtn');
+    await page.waitForSelector('#authModal:not(.hidden)');
+    assert.match(await page.textContent('#authModal'), /Guest Mode/);
+    await page.click('#closeAuthModalBtn');
+    await page.waitForSelector('#authModal', { state: 'hidden' });
+
+    await page.click('#privacyModalBtn');
+    await page.waitForSelector('#privacyModal:not(.hidden)');
+    assert.match(await page.textContent('#privacyModal'), /Zero-Server Government ID Policy/);
+    assert.match(await page.textContent('#privacySessionStatus'), /Guest Mode/);
+    await page.click('#deleteAllDataBtn');
+    await page.waitForSelector('#deleteConfirmBox:not(.hidden)');
+    await page.click('#confirmDeleteDataBtn');
+    await page.waitForSelector('#privacyStatusMsg:not(.hidden)');
+    assert.match(await page.textContent('#privacyStatusMsg'), /permanently deleted/);
+    await page.click('#closePrivacyModalBtn');
+    await page.waitForSelector('#privacyModal', { state: 'hidden' });
+
     assert.deepEqual(pageErrors, [], `Unexpected page errors: ${pageErrors.join('; ')}`);
     assert.deepEqual(consoleErrors, [], `Unexpected console errors: ${consoleErrors.join('; ')}`);
     console.log('All PilgrimMate Web Chromium E2E tests PASSED!');

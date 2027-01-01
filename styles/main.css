@@ -1001,7 +1001,7 @@ input:focus, select:focus, textarea:focus {
 /* ==========================================================================
    Mobile Responsive Layout + One-Handed Fixed Bottom Tab Bar
    ========================================================================== */
-@media (max-width: 1060px) {
+@media (max-width: 1260px) {
   .temple-theme-pill {
     display: none;
   }
@@ -1019,6 +1019,9 @@ input:focus, select:focus, textarea:focus {
   .header-controls {
     gap: 6px;
     margin-left: auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: 100%;
   }
   .lang-btn {
     padding: 4px 8px;
@@ -1032,12 +1035,12 @@ input:focus, select:focus, textarea:focus {
     min-height: 34px;
   }
   #travelerBtn {
-    max-width: 118px;
+    max-width: 104px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    padding: 5px 10px;
-    font-size: 0.76rem;
+    padding: 5px 9px;
+    font-size: 0.74rem;
   }
 
   /* Transform workspace-tabs into one-handed fixed bottom tab bar */
@@ -1336,6 +1339,144 @@ input:focus, select:focus, textarea:focus {
   background: var(--terracotta);
   color: #FFFBF4;
   border-color: var(--terracotta);
+}
+
+/* ==========================================================================
+   Security, Auth, DPDP Privacy Controls & Session Timeout Toast
+   ========================================================================== */
+.icon-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--ink);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.16s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.icon-pill-btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--gold);
+  box-shadow: var(--shadow-card);
+}
+
+.btn-danger {
+  background: #B3261E;
+  color: #FFFFFF;
+  border-color: #B3261E;
+}
+
+.btn-danger:hover {
+  background: #8E1E17;
+  border-color: #8E1E17;
+}
+
+.modal-card-sm {
+  max-width: 460px;
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink-muted);
+  font-size: 0.78rem;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.security-stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+}
+
+.audit-log-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 210px;
+  overflow-y: auto;
+}
+
+.audit-log-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  font-size: 0.84rem;
+}
+
+.danger-zone-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 16px;
+  border-radius: var(--radius-sm);
+  background: var(--risk-bg);
+  border: 1px solid rgba(179, 38, 30, 0.25);
+}
+
+.session-toast {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 24px;
+  z-index: 70;
+  width: min(560px, calc(100% - 28px));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 18px;
+  border-radius: var(--radius);
+  background: var(--surface-solid);
+  color: var(--ink);
+  border: 1.5px solid var(--gold);
+  box-shadow: var(--shadow-float);
+}
+
+.session-toast-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.88rem;
+}
+
+@media (max-width: 900px) {
+  .session-toast {
+    bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  }
+  .icon-pill-btn {
+    width: 34px;
+    height: 34px;
+  }
+  #authModalBtn {
+    padding: 5px 9px;
+    font-size: 0.74rem;
+  }
 }
 
 @page {
