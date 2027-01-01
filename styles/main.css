@@ -236,15 +236,21 @@ a:hover {
   background: var(--surface-warm);
   border: 1px solid var(--border);
   border-radius: 999px;
-  padding: 6px 13px;
+  padding: 6px 12px;
   font-size: 0.77rem;
   font-weight: 600;
   color: var(--ink);
-  max-width: 290px;
+  max-width: 195px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+#authModalBtn,
+#travelerBtn {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 #activeTempleThemeLabel {
