@@ -21,6 +21,8 @@ export function readSupabaseEnv(customEnv = null) {
     if (!url && typeof src.VITE_SUPABASE_URL === 'string') url = src.VITE_SUPABASE_URL.trim();
     if (!anonKey && typeof src.VITE_SUPABASE_ANON_KEY === 'string') anonKey = src.VITE_SUPABASE_ANON_KEY.trim();
   }
+  // Normalize if someone pastes the PostgREST endpoint URL instead of the base project URL
+  url = url.replace(/\/rest\/v1\/?$/i, '').replace(/\/+$/, '');
   return { url, anonKey };
 }
 

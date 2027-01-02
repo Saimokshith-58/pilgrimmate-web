@@ -39,3 +39,27 @@ npm test
 # Run real-Chromium E2E browser test
 npm run test:e2e
 ```
+
+---
+
+## Optional Supabase Cloud Sync & Deployment
+
+PilgrimMate Web runs **completely offline in Guest Mode** on GitHub Pages with no account required. To enable optional Google OAuth / Email OTP sign-in and RLS-protected itinerary syncing:
+
+1. **Create Tables & RLS Policies**
+   - Open your Supabase project → **SQL Editor** → paste and run [supabase/schema.sql](supabase/schema.sql).
+   - Confirm both `public.saved_itineraries` and `public.security_audit_logs` have Row-Level Security (`auth.uid() = user_id`) enabled.
+2. **Enable Auth Providers**
+   - In Supabase → **Authentication → Providers**, enable **Email** (OTP / magic link) and/or **Google**.
+   - Under **URL Configuration**, add your deployed site URL to **Site URL** and **Redirect URLs**.
+3. **Configure Environment Variables (Never commit `.env`)**
+   - Copy `.env.example` to `.env` for local tooling, or add these keys in your host dashboard (**Vercel** / **Cloudflare Pages**):
+     - `VITE_SUPABASE_URL` — Base project URL (`https://<project-ref>.supabase.co`, without `/rest/v1/`; trailing `/rest/v1/` is also normalized automatically).
+     - `VITE_SUPABASE_ANON_KEY` — Public **publishable/anon** key only (never use a `service_role` key in the browser).
+4. **Security Headers**
+   - **Vercel**: Uses [vercel.json](vercel.json) automatically.
+   - **Cloudflare Pages**: Uses [public/_headers](public/_headers).
+   - **GitHub Pages**: Static hosting does not read `.env` files automatically, so GitHub Pages stays in Guest Mode unless you inject `window.__PILGRIMMATE_ENV__` at deploy time.
+
+> **Privacy guarantee:** Aadhaar, Passport, PAN, and OTP values are blocked client-side before any cloud write and double-checked by SQL constraints in `supabase/schema.sql`.
+
